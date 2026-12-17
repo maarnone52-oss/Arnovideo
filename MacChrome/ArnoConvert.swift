@@ -6,7 +6,7 @@ import Foundation
 import VideoToolbox
 
 let PORTA: UInt16 = 47821
-let VERSIONE = 2
+let VERSIONE = 3
 let ORIGINE = "https://maarnone52-oss.github.io"
 signal(SIGPIPE, SIG_IGN)
 
@@ -108,35 +108,45 @@ func esporta(_ asset: AVAsset, _ vt: AVAssetTrack, _ dst: URL, _ j: Lavoro, _ li
   guard x.status == .completed else { throw Guasto(x.error?.localizedDescription ?? "esportazione non riuscita") }
 }
 // ---------- controllo dei colori ----------
-struct Tinta { var cb = 0.0, cr = 0.0, sp = 0.0 }   // media dei due colori e quanto variano nell'immagine
-func tinta(_ c: CGImage) -> Tinta? {
-  let n = 64; var b = [UInt8](repeating: 0, count: n * n * 4)
-  guard let cs = CGColorSpace(name: CGColorSpace.sRGB), let x = CGContext(data: &b, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n * 4, space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
-  x.interpolationQuality = .medium; x.draw(c, in: CGRect(x: 0, y: 0, width: n, height: n))
-  var A = [Double](), B = [Double]()
-  for i in stride(from: 0, to: b.count, by: 4) { let r = Double(b[i]), g = Double(b[i + 1]), u = Double(b[i + 2]); A.append(-0.1146 * r - 0.3854 * g + 0.5 * u); B.append(0.5 * r - 0.4542 * g - 0.0458 * u) }
-  let m = Double(A.count), ma = A.reduce(0, +) / m, mb = B.reduce(0, +) / m
-  let v = A.reduce(0) { $0 + ($1 - ma) * ($1 - ma) } + B.reduce(0) { $0 + ($1 - mb) * ($1 - mb) }
-  return Tinta(cb: ma, cr: mb, sp: (v / m).squareRoot())
+// un fotogramma ridotto a 64×64, raddrizzato: luce e colore di ogni punto
+struct Quadro { var y = [Double](), b = [Double](), r = [Double]()
+  // quanto colore resta tolta la luce: in un'immagine grigia o di una sola tinta è quasi zero
+  var ricchezza: Double { func resto(_ c: [Double]) -> Double { let n = Double(y.count), my = y.reduce(0, +) / n, mc = c.reduce(0, +) / n; var sy = 0.0, sc = 0.0, m = 0.0
+      for i in 0..<y.count { m += (y[i] - my) * (c[i] - mc); sy += (y[i] - my) * (y[i] - my); sc += (c[i] - mc) * (c[i] - mc) }; return max(0, sc - (sy > 0 ? m * m / sy : 0)) / n }
+    return (resto(b) + resto(r)).squareRoot() } }
+let LATO = 64
+func quadro(_ c: CGImage, _ t: CGAffineTransform) -> Quadro? {
+  let n = LATO; var p = [UInt8](repeating: 0, count: n * n * 4)
+  guard let cs = CGColorSpace(name: CGColorSpace.sRGB), let x = CGContext(data: &p, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n * 4, space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+  x.interpolationQuality = .high; x.draw(c, in: CGRect(x: 0, y: 0, width: n, height: n))
+  var q = Quadro(); q.y = [Double](repeating: 0, count: n * n); q.b = q.y; q.r = q.y
+  func seg(_ v: CGFloat) -> Int { abs(v) < 0.1 ? 0 : v > 0 ? 1 : -1 }
+  let ta = seg(t.a), tb = seg(t.b), tc = seg(t.c), td = seg(t.d), giro = ta * td - tb * tc != 0
+  for j in 0..<n { for i in 0..<n { let k = (j * n + i) * 4, R = Double(p[k]), G = Double(p[k + 1]), B = Double(p[k + 2])
+    let u = 2 * i + 1 - n, v = 2 * j + 1 - n, X = giro ? ta * u + tc * v : u, Y = giro ? tb * u + td * v : v, d = (Y + n - 1) / 2 * n + (X + n - 1) / 2
+    q.y[d] = 0.2126 * R + 0.7152 * G + 0.0722 * B; q.b[d] = -0.1146 * R - 0.3854 * G + 0.5 * B; q.r[d] = 0.5 * R - 0.4542 * G - 0.0458 * B } }
+  return q
 }
-func diretta(_ a: AVAsset, _ t: Double) -> Tinta? {   // fotogramma decodificato senza passare dalla composizione
+func diretta(_ a: AVAsset, _ t: Double) -> Quadro? {   // fotogramma decodificato senza passare dalla composizione
   guard let v = a.tracks(withMediaType: .video).first, let r = try? AVAssetReader(asset: a) else { return nil }
   let o = AVAssetReaderTrackOutput(track: v, outputSettings: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]); guard r.canAdd(o) else { return nil }
   r.add(o); r.timeRange = CMTimeRange(start: CMTime(seconds: t, preferredTimescale: 600), duration: CMTime(seconds: 0.5, preferredTimescale: 600)); guard r.startReading() else { return nil }
   defer { r.cancelReading() }
-  while let b = o.copyNextSampleBuffer() { if let p = CMSampleBufferGetImageBuffer(b) { var c: CGImage?; VTCreateCGImageFromCVPixelBuffer(p, options: nil, imageOut: &c); return c.flatMap(tinta) } }
+  while let b = o.copyNextSampleBuffer() { if let p = CMSampleBufferGetImageBuffer(b) { var c: CGImage?; VTCreateCGImageFromCVPixelBuffer(p, options: nil, imageOut: &c); return c.flatMap { quadro($0, v.preferredTransform) } } }
   return nil
 }
-func generata(_ a: AVAsset, _ t: Double) -> Tinta? { let g = AVAssetImageGenerator(asset: a); g.requestedTimeToleranceBefore = .zero; g.requestedTimeToleranceAfter = CMTime(value: 1, timescale: 10); return (try? g.copyCGImage(at: CMTime(seconds: t, preferredTimescale: 600), actualTime: nil)).flatMap(tinta) }
+func generata(_ a: AVAsset, _ t: Double) -> Quadro? { let g = AVAssetImageGenerator(asset: a); g.appliesPreferredTrackTransform = true; g.requestedTimeToleranceBefore = .zero; g.requestedTimeToleranceAfter = CMTime(value: 1, timescale: 10); return (try? g.copyCGImage(at: CMTime(seconds: t, preferredTimescale: 600), actualTime: nil)).flatMap { quadro($0, .identity) } }
+// distanza media del colore punto per punto, e colore medio dell'originale
+func scarto(_ o: Quadro, _ u: Quadro) -> (Double, Double) { var d = 0.0, c = 0.0; for i in 0..<o.b.count { d += hypot(o.b[i] - u.b[i], o.r[i] - u.r[i]); c += hypot(o.b[i], o.r[i]) }; let n = Double(o.b.count); return (d / n, c / n) }
 func giudica(_ src: AVAsset, _ dst: URL, _ fino: Double) -> (Bool, String) {
   let d = AVURLAsset(url: dst); var male = 0, visti = 0, testo = ""
   for q in [0.15, 0.5, 0.8] { let t = q * fino
-    let R = [diretta(src, t), generata(src, t)].compactMap { $0 }, U = [diretta(d, t), generata(d, t)].compactMap { $0 }
-    guard !R.isEmpty, !U.isEmpty else { continue }
-    visti += 1; let sr = R.map { $0.sp }.max()!, su = U.map { $0.sp }.min()!
-    let vicino = U.allSatisfy { u in R.contains { abs($0.cb - u.cb) < 14 && abs($0.cr - u.cr) < 14 } }
-    if !vicino || sr > 3 && su < sr * 0.35 { male += 1 }
-    testo += String(format: "[%.1f→%.1f %@]", sr, su, vicino ? "ok" : "tinta")
+    // se i due modi di leggere l'originale non vanno d'accordo, fa fede quello che ha più colore
+    guard let o = [diretta(src, t), generata(src, t)].compactMap({ $0 }).max(by: { $0.ricchezza < $1.ricchezza }) else { continue }
+    let U = [diretta(d, t), generata(d, t)].compactMap { $0 }; guard !U.isEmpty else { continue }
+    visti += 1; let z = U.map { scarto(o, $0) }.max { $0.0 < $1.0 }!, ro = o.ricchezza, ru = U.map { $0.ricchezza }.min()!
+    let ok = z.0 <= max(3.5, z.1 * 0.35) && (ro < 2 || ru > ro * 0.45); if !ok { male += 1 }
+    testo += String(format: "[%.1f/%.1f %.1f→%.1f %@]", z.0, z.1, ro, ru, ok ? "ok" : "NO")
   }
   return (visti > 0 && male == 0, testo)
 }
