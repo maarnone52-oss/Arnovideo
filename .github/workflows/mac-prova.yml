@@ -1,20 +1,94 @@
-name: ARNOCUT Prova per Mac
+# ARNOCUT Prova per Mac Catalina e successivi. Solo da questo ramo: non tocca la versione definitiva.
+# Firma locale ("ad hoc"): nessun contatto con Apple.
+name: App Mac di prova
 on:
   push:
     branches: [prova-mac-catalina]
 permissions:
-  contents: read
+  contents: write
 jobs:
-  diagnosi:
-    strategy: { matrix: { m: [macos-15, macos-15-intel] } }
-    runs-on: ${{ matrix.m }}
-    timeout-minutes: 12
+  app:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Costruisci l'app
+        run: |
+          set -e
+          APP="ARNOCUT Prova.app"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          cp MacChrome/Info.plist "$APP/Contents/Info.plist"
+          cp MacChrome/arnovideo.sh "$APP/Contents/MacOS/ArnoCutProva"
+          swiftc -O -target x86_64-apple-macos10.15 MacChrome/ArnoConvert.swift -o conv-x86
+          swiftc -O -target arm64-apple-macos11.0 MacChrome/ArnoConvert.swift -o conv-arm
+          lipo -create conv-x86 conv-arm -output "$APP/Contents/MacOS/ArnoConvert"; lipo -info "$APP/Contents/MacOS/ArnoConvert"
+          vtool -show-build conv-x86 | grep -E "minos|version" || true; otool -L conv-x86
+          codesign --force --sign - "$APP/Contents/MacOS/ArnoConvert"
+          chmod +x "$APP/Contents/MacOS/ArnoCutProva"; bash -n "$APP/Contents/MacOS/ArnoCutProva"
+          printf 'APPL????' > "$APP/Contents/PkgInfo"
+          I=AppIcon.iconset; mkdir -p $I; S=Mac/Assets.xcassets/AppIcon.appiconset
+          for n in 16 32 128 256 512; do cp $S/mac-$n@1x.png $I/icon_${n}x${n}.png; cp $S/mac-$n@2x.png $I/icon_${n}x${n}@2x.png; done
+          iconutil -c icns $I -o "$APP/Contents/Resources/AppIcon.icns"
+          plutil -lint "$APP/Contents/Info.plist"
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --verbose "$APP"
+      - name: File .dmg e .pkg
+        run: |
+          set -e
+          V=2.19.0; APP="ARNOCUT Prova.app"
+          mkdir -p dmg && cp -R "$APP" dmg/ && ln -s /Applications dmg/Applicazioni
+          cp "MacChrome/LEGGIMI - Come installare.txt" dmg/
+          hdiutil create -volname "ARNOCUT Prova" -srcfolder dmg -fs HFS+ -ov -format UDZO ArnoCut-Prova-$V-Catalina.dmg
+          mkdir -p pkgroot && cp -R "$APP" pkgroot/
+          pkgbuild --analyze --root pkgroot comp.plist
+          plutil -replace 0.BundleIsRelocatable -bool NO comp.plist
+          pkgbuild --root pkgroot --component-plist comp.plist --identifier it.arnone.arnocut.prova.pkg --version $V --install-location /Applications comp.pkg
+          productbuild --package comp.pkg ArnoCut-Prova-$V-Catalina.pkg
+      - name: Prova installazione e avvio
+        run: |
+          set -e
+          hdiutil attach ArnoCut-Prova-2.19.0-Catalina.dmg; ls -l "/Volumes/ARNOCUT Prova"
+          sudo installer -pkg ArnoCut-Prova-2.19.0-Catalina.pkg -target /
+          codesign --verify "/Applications/ARNOCUT Prova.app"
+          open "/Applications/ARNOCUT Prova.app"; sleep 25
+          ps ax -o command | grep -- "--app=https" | grep -v grep | head -2
+      - name: Prova del convertitore
+        run: |
+          set -e
+          O="Origin: https://maarnone52-oss.github.io"; U=http://127.0.0.1:47821
+          ps ax -o command | grep ArnoConvert | grep -v grep
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST $U/ciao)" = 403; curl -s -X POST -H "$O" $U/ciao; echo
+          curl -si -X OPTIONS -H "$O" -H "Access-Control-Request-Private-Network: true" $U/carica | head -12
+          giro(){ for f in MacChrome/prove/*.mov; do
+            id=$(curl -s -X POST -H "$O" --data-binary @"$f" -H "Content-Type: video/quicktime" "$U/carica?ext=mov" | plutil -extract id raw -o - -)
+            for i in $(seq 1 120); do r=$(curl -s -X POST -H "$O" "$U/stato?id=$id"); case "$r" in *fatto*|*errore*) break;; esac; sleep 1; done
+            b=$(basename "$f" .mov); echo "$1 $b: $r"; curl -s -X POST -H "$O" "$U/file?id=$id" -o "fatti/$1-$b.mp4"; curl -s -X POST -H "$O" "$U/fine?id=$id"; echo; ls -l "fatti/$1-$b.mp4"; done; }
+          mkdir -p fatti; giro arm
+          pkill -x ArnoConvert; sleep 1; (arch -x86_64 ./conv-x86 >/dev/null 2>&1 &) ; sleep 3; ps ax -o command | grep conv-x86 | grep -v grep; giro intel; pkill conv-x86 || true
+      - name: Verifica dei file convertiti
+        run: |
+          swiftc MacChrome/prove/verifica.swift -o verifica 2>/dev/null
+          for f in fatti/*.mp4; do b=$(basename "$f" .mp4); echo "VERIFICA == $b"; ./verifica "MacChrome/prove/${b#*-}.mov" "$f"; done
+          C="/Applications/ARNOCUT Prova.app/Contents/MacOS/ArnoConvert"
+          for m in 0 1 2; do for f in MacChrome/prove/*.mov; do b=$(basename "$f" .mov); echo "VERIFICA modo $m $b: $(ARNO_MODO=$m "$C" --converti "$f" fatti/m$m-$b.mp4)"; done; done
+          for g in 0gira 0blocca 0cade; do defaults delete it.arnone.arnocut.prova metodo4 2>/dev/null || true; defaults delete ArnoConvert metodo4 2>/dev/null || true; t=$(date +%s); r=$(ARNO_FINTO=$g ARNO_ATTESA=6 "$C" --converti MacChrome/prove/colori.mov fatti/g.mp4); echo "VERIFICA finto $g in $(( $(date +%s) - t )) s: $r"; case "$r" in *"FATTO modo 2"*) ;; *) exit 1;; esac; done
+          defaults delete it.arnone.arnocut.prova metodo4 2>/dev/null || true
+          n=$(ARNO_MODO=0 "$C" --lavora 0 "$PWD/MacChrome/prove/colori.mov" "$PWD/fatti/z.mp4" 1 2>/dev/null | grep '^G' | grep -o 'ok\]' | wc -l); m=$("$C" --lavora 0 "$PWD/MacChrome/prove/colori.mov" "$PWD/fatti/z.mp4" 0 2>/dev/null | grep '^G' | grep -o 'ok\]' | wc -l); echo "VERIFICA conto dei controlli (1 e 2): $n $m"; test $n -eq 1; test $m -eq 2
+          for x in scolorito grigio debole; do r=$("$C" --giudica MacChrome/prove/colori.mov MacChrome/prove/$x.mp4); echo "VERIFICA $x (deve dire false): $r"; case "$r" in *"(false"*) ;; *) exit 1;; esac; done
+          for m in 0 1 2; do r=$("$C" --giudica MacChrome/prove/colori.mov fatti/m$m-colori.mp4); echo "VERIFICA giusto m$m (deve dire true): $r"; case "$r" in *"(true"*) ;; *) exit 1;; esac; done
+      - name: Pubblica
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          T=prova-mac-2.19.0
+          gh release view $T >/dev/null 2>&1 || gh release create $T --prerelease --target prova-mac-catalina --title "ARNOCUT PROVA per Mac 2.19.0 (Catalina e successivi)" --notes "Versione di PROVA, accanto alla 1.49.21. Serve Google Chrome (su Catalina: 128). La prima volta: clic destro sull'app > Apri."
+          gh release upload $T ArnoCut-Prova-2.19.0-Catalina.dmg ArnoCut-Prova-2.19.0-Catalina.pkg --clobber
+  # lo stesso controllo su un Mac Intel vero
+  intel:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - run: |
-          git fetch -q --depth 1 origin 6f064df9 2>/dev/null || true
-          swiftc -O MacChrome/ArnoConvert.swift -o ArnoConvert 2>/dev/null
-          for f in MacChrome/prove/*.mov; do t=$(date +%s); r=$(ARNO_ATTESA=40 ./ArnoConvert --converti $PWD/$f $PWD/b.mp4 2>&1 | tail -1); echo "DIAG $(basename $f) $(( $(date +%s) - t )) s: $r"; done
-          ./ArnoConvert --lavora 0 $PWD/MacChrome/prove/dritto.mov $PWD/a.mp4 1 2>/dev/null | head -20 | sed 's/^/DIAG riga /'
-          defaults delete ArnoConvert metodo4 || true
-          for g in 0gira 0blocca 0cade; do t=$(date +%s); r=$(ARNO_FINTO=$g ARNO_ATTESA=6 ./ArnoConvert --converti $PWD/MacChrome/prove/colori.mov $PWD/g.mp4 2>/dev/null); echo "DIAG finto $g $(( $(date +%s) - t )) s: $r"; defaults delete ArnoConvert metodo4 || true; done
+          swiftc -O -target x86_64-apple-macos10.15 MacChrome/ArnoConvert.swift -o conv; sw_vers; sysctl -n machdep.cpu.brand_string
+          for m in 0 1 2; do for f in MacChrome/prove/*.mov; do b=$(basename "$f" .mov); echo "VERIFICA intel modo $m $b: $(ARNO_MODO=$m ./conv --converti "$f" m$m-$b.mp4)"; done; done

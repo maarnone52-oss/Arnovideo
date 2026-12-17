@@ -141,32 +141,33 @@ func generata(_ a: AVAsset, _ t: Double) -> Quadro? { let g = AVAssetImageGenera
 // distanza media del colore punto per punto, e colore medio dell'originale
 func scarto(_ o: Quadro, _ u: Quadro) -> (Double, Double) { var d = 0.0, c = 0.0; for i in 0..<o.b.count { d += hypot(o.b[i] - u.b[i], o.r[i] - u.r[i]); c += hypot(o.b[i], o.r[i]) }; let n = Double(o.b.count); return (d / n, c / n) }
 // ok, quanto è lontano (più basso è meglio), testo
-func giudica(_ src: AVAsset, _ dst: URL, _ tempi: [Double]) -> (Bool, Double, String) {
+func giudica(_ src: AVAsset, _ dst: URL, _ t1: Double, _ t2: Double?) -> (Bool, Double, String) {
   let d = AVURLAsset(url: dst); var male = 0, visti = 0, testo = "", peggio = 0.0
-  for t in tempi.prefix(4) {   // al massimo quattro momenti, qualunque cosa succeda
-    guard t.isFinite, t >= 0 else { continue }
+  // due numeri e non un elenco: dentro una funzione che non ritorna l'elenco veniva liberato troppo presto e il giro non finiva più
+  func guarda(_ t: Double) {
     // se i due modi di leggere l'originale non vanno d'accordo, fa fede quello che ha più colore
     let o1 = diretta(src, t); racconta("V", sempre: true); let o2 = generata(src, t); racconta("V", sempre: true)
-    guard let o = [o1, o2].compactMap({ $0 }).max(by: { $0.ricchezza < $1.ricchezza }) else { continue }
-    let u1 = diretta(d, t), u2 = generata(d, t); racconta("V", sempre: true); let U = [u1, u2].compactMap { $0 }; guard !U.isEmpty else { continue }
+    guard let o = [o1, o2].compactMap({ $0 }).max(by: { $0.ricchezza < $1.ricchezza }) else { return }
+    let u1 = diretta(d, t), u2 = generata(d, t); racconta("V", sempre: true); let U = [u1, u2].compactMap { $0 }; guard !U.isEmpty else { return }
     visti += 1; let z = U.map { scarto(o, $0) }.max { $0.0 < $1.0 }!, ro = o.ricchezza, ru = U.map { $0.ricchezza }.min()!
     let ok = z.0 <= max(3.5, z.1 * 0.35) && (ro < 2 || ru > ro * 0.45); if !ok { male += 1 }
     peggio = max(peggio, z.0 / max(3.5, z.1 * 0.35) + (ro < 2 ? 0 : max(0, 1 - ru / ro)))
     testo += String(format: "[%.1f/%.1f %.1f→%.1f %@]", z.0, z.1, ro, ru, ok ? "ok" : "NO")
   }
+  guarda(t1); if let t = t2 { guarda(t) }
   return (visti > 0 && male == 0, visti > 0 ? peggio : 99, testo.isEmpty ? "[senza immagini]" : testo)
 }
 // ---------- il figlio: un solo metodo, un solo file ----------
-func lavora(_ m: Int, _ src: URL, _ dst: URL, _ limite: Double?) -> Never {
+func lavora(_ m: Int, _ src: URL, _ dst: URL, _ limite: Double?) -> Int32 {
   do {
     if let g = ProcessInfo.processInfo.environment["ARNO_FINTO"] { if g == "\(m)blocca" { sleep(600) }; if g == "\(m)cade" { abort() }; if g == "\(m)gira" { racconta("C", sempre: true); while true { racconta("V", sempre: true); usleep(50000) } } }   // solo per le prove
     let j = Lavoro(src, dst), asset = AVURLAsset(url: src, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
     guard let vt = asset.tracks(withMediaType: .video).first else { throw Guasto("nel file non c'è il video") }
     racconta("D \(asset.duration.seconds)", sempre: true)
     if m == 1 { try esporta(asset, vt, dst, j, limite) } else { try leggi(asset, vt, dst, j, limite, software: m == 2) }
-    racconta("C", sempre: true); let dur = asset.duration.seconds, g = giudica(asset, dst, limite != nil ? [min(limite!, dur) * 0.5] : [dur * 0.3, dur * 0.75])
-    racconta("G \(g.0 ? 1 : 0) \(g.1) \(g.2)", sempre: true); exit(0)
-  } catch { racconta("E " + ((error as? Guasto)?.m ?? error.localizedDescription), sempre: true); exit(1) }
+    racconta("C", sempre: true); let dur = asset.duration.seconds, g = limite != nil ? giudica(asset, dst, min(limite!, dur) * 0.5, nil) : giudica(asset, dst, dur * 0.3, dur * 0.75)
+    racconta("G \(g.0 ? 1 : 0) \(g.1) \(g.2)", sempre: true); return 0
+  } catch { racconta("E " + ((error as? Guasto)?.m ?? error.localizedDescription), sempre: true); return 1 }
 }
 // ---------- chi sorveglia ----------
 struct Esito { var ok = false, punti = 99.0, testo = "", fatto = false }
@@ -263,9 +264,9 @@ func servi(_ fd: Int32) {
 
 // uso da riga di comando, per le prove
 let AR = CommandLine.arguments
-if AR.count == 6, AR[1] == "--lavora" { let l = Double(AR[5]) ?? 0; lavora(Int(AR[2]) ?? 0, URL(fileURLWithPath: AR[3]), URL(fileURLWithPath: AR[4]), l > 0 ? l : nil) }
+if AR.count == 6, AR[1] == "--lavora" { let l = Double(AR[5]) ?? 0; exit(lavora(Int(AR[2]) ?? 0, URL(fileURLWithPath: AR[3]), URL(fileURLWithPath: AR[4]), l > 0 ? l : nil)) }
 if AR.count == 4, AR[1] == "--converti" { let j = Lavoro(URL(fileURLWithPath: AR[2]), URL(fileURLWithPath: AR[3])); do { try converti(j); print("FATTO modo", j.modo, j.note); exit(0) } catch { print("ERRORE", (error as? Guasto)?.m ?? "\(error)"); exit(1) } }
-if AR.count == 4, AR[1] == "--giudica" { let a = AVURLAsset(url: URL(fileURLWithPath: AR[2])); print("GIUDIZIO", giudica(a, URL(fileURLWithPath: AR[3]), [1, 3])); exit(0) }
+if AR.count == 4, AR[1] == "--giudica" { let a = AVURLAsset(url: URL(fileURLWithPath: AR[2])); print("GIUDIZIO", giudica(a, URL(fileURLWithPath: AR[3]), 1, 3)); exit(0) }
 
 let s = socket(AF_INET, SOCK_STREAM, 0); var uno: Int32 = 1
 setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &uno, socklen_t(MemoryLayout<Int32>.size))
