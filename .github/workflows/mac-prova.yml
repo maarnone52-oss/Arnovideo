@@ -1,0 +1,56 @@
+# ARNOCUT Prova per Mac Catalina e successivi. Solo da questo ramo: non tocca la versione definitiva.
+# Firma locale ("ad hoc"): nessun contatto con Apple.
+name: App Mac di prova
+on:
+  push:
+    branches: [prova-mac-catalina]
+permissions:
+  contents: write
+jobs:
+  app:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Costruisci l'app
+        run: |
+          set -e
+          APP="ARNOCUT Prova.app"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          cp MacChrome/Info.plist "$APP/Contents/Info.plist"
+          cp MacChrome/arnovideo.sh "$APP/Contents/MacOS/ArnoCutProva"
+          chmod +x "$APP/Contents/MacOS/ArnoCutProva"; bash -n "$APP/Contents/MacOS/ArnoCutProva"
+          printf 'APPL????' > "$APP/Contents/PkgInfo"
+          I=AppIcon.iconset; mkdir -p $I; S=Mac/Assets.xcassets/AppIcon.appiconset
+          for n in 16 32 128 256 512; do cp $S/mac-$n@1x.png $I/icon_${n}x${n}.png; cp $S/mac-$n@2x.png $I/icon_${n}x${n}@2x.png; done
+          iconutil -c icns $I -o "$APP/Contents/Resources/AppIcon.icns"
+          plutil -lint "$APP/Contents/Info.plist"
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --verbose "$APP"
+      - name: File .dmg e .pkg
+        run: |
+          set -e
+          V=2.8.0; APP="ARNOCUT Prova.app"
+          mkdir -p dmg && cp -R "$APP" dmg/ && ln -s /Applications dmg/Applicazioni
+          cp "MacChrome/LEGGIMI - Come installare.txt" dmg/
+          hdiutil create -volname "ARNOCUT Prova" -srcfolder dmg -fs HFS+ -ov -format UDZO ArnoCut-Prova-$V-Catalina.dmg
+          mkdir -p pkgroot && cp -R "$APP" pkgroot/
+          pkgbuild --analyze --root pkgroot comp.plist
+          plutil -replace 0.BundleIsRelocatable -bool NO comp.plist
+          pkgbuild --root pkgroot --component-plist comp.plist --identifier it.arnone.arnocut.prova.pkg --version $V --install-location /Applications comp.pkg
+          productbuild --package comp.pkg ArnoCut-Prova-$V-Catalina.pkg
+      - name: Prova installazione e avvio
+        run: |
+          set -e
+          hdiutil attach ArnoCut-Prova-2.8.0-Catalina.dmg; ls -l "/Volumes/ARNOCUT Prova"
+          sudo installer -pkg ArnoCut-Prova-2.8.0-Catalina.pkg -target /
+          codesign --verify "/Applications/ARNOCUT Prova.app"
+          open "/Applications/ARNOCUT Prova.app"; sleep 25
+          ps ax -o command | grep -- "--app=https" | grep -v grep | head -2
+      - name: Pubblica
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          T=prova-mac-2.8.0
+          gh release view $T >/dev/null 2>&1 || gh release create $T --prerelease --target prova-mac-catalina --title "ARNOCUT PROVA per Mac 2.8.0 (Catalina e successivi)" --notes "Versione di PROVA, accanto alla 1.49.21. Serve Google Chrome (su Catalina: 128). La prima volta: clic destro sull'app > Apri."
+          gh release upload $T ArnoCut-Prova-2.8.0-Catalina.dmg ArnoCut-Prova-2.8.0-Catalina.pkg --clobber
