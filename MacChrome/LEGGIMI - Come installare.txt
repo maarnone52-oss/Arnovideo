@@ -1,4 +1,4 @@
-ARNOCUT Prova 2.8.0 - come installarla
+ARNOCUT Prova 2.15.0 - come installarla
 ======================================
 
 È la versione di PROVA di ARNOCUT, con tutte le novità fatte per iPad
@@ -10,6 +10,9 @@ Serve Google Chrome (su Catalina l'ultima versione possibile è la 128).
 1. Trascina "ARNOCUT Prova" sulla cartella Applicazioni.
 2. La prima volta: clic destro (o ctrl+clic) sull'app > Apri > Apri.
    Le volte successive basta il doppio clic.
+
+I video HEVC dell'iPhone (.mov), che Chrome su Catalina non mostra, vengono
+convertiti in MP4 dal Mac stesso quando li carichi. Niente esce dal computer.
 
 La prima volta serve internet; dopo si apre anche senza.
 L'app si aggiorna da sola: apre sempre l'ultima versione di prova.

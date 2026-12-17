@@ -9,7 +9,7 @@ permissions:
 jobs:
   app:
     runs-on: macos-15
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Costruisci l'app
@@ -19,6 +19,11 @@ jobs:
           mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
           cp MacChrome/Info.plist "$APP/Contents/Info.plist"
           cp MacChrome/arnovideo.sh "$APP/Contents/MacOS/ArnoCutProva"
+          swiftc -O -target x86_64-apple-macos10.15 MacChrome/ArnoConvert.swift -o conv-x86
+          swiftc -O -target arm64-apple-macos11.0 MacChrome/ArnoConvert.swift -o conv-arm
+          lipo -create conv-x86 conv-arm -output "$APP/Contents/MacOS/ArnoConvert"; lipo -info "$APP/Contents/MacOS/ArnoConvert"
+          vtool -show-build conv-x86 | grep -E "minos|version" || true; otool -L conv-x86
+          codesign --force --sign - "$APP/Contents/MacOS/ArnoConvert"
           chmod +x "$APP/Contents/MacOS/ArnoCutProva"; bash -n "$APP/Contents/MacOS/ArnoCutProva"
           printf 'APPL????' > "$APP/Contents/PkgInfo"
           I=AppIcon.iconset; mkdir -p $I; S=Mac/Assets.xcassets/AppIcon.appiconset
@@ -30,7 +35,7 @@ jobs:
       - name: File .dmg e .pkg
         run: |
           set -e
-          V=2.8.0; APP="ARNOCUT Prova.app"
+          V=2.15.0; APP="ARNOCUT Prova.app"
           mkdir -p dmg && cp -R "$APP" dmg/ && ln -s /Applications dmg/Applicazioni
           cp "MacChrome/LEGGIMI - Come installare.txt" dmg/
           hdiutil create -volname "ARNOCUT Prova" -srcfolder dmg -fs HFS+ -ov -format UDZO ArnoCut-Prova-$V-Catalina.dmg
@@ -42,15 +47,30 @@ jobs:
       - name: Prova installazione e avvio
         run: |
           set -e
-          hdiutil attach ArnoCut-Prova-2.8.0-Catalina.dmg; ls -l "/Volumes/ARNOCUT Prova"
-          sudo installer -pkg ArnoCut-Prova-2.8.0-Catalina.pkg -target /
+          hdiutil attach ArnoCut-Prova-2.15.0-Catalina.dmg; ls -l "/Volumes/ARNOCUT Prova"
+          sudo installer -pkg ArnoCut-Prova-2.15.0-Catalina.pkg -target /
           codesign --verify "/Applications/ARNOCUT Prova.app"
           open "/Applications/ARNOCUT Prova.app"; sleep 25
           ps ax -o command | grep -- "--app=https" | grep -v grep | head -2
+      - name: Prova del convertitore
+        run: |
+          set -e
+          O="Origin: https://maarnone52-oss.github.io"; U=http://127.0.0.1:47821
+          ps ax -o command | grep ArnoConvert | grep -v grep
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST $U/ciao)" = 403; curl -s -X POST -H "$O" $U/ciao; echo
+          curl -si -X OPTIONS -H "$O" -H "Access-Control-Request-Private-Network: true" $U/carica | head -12
+          giro(){ for f in MacChrome/prove/*.mov; do
+            id=$(curl -s -X POST -H "$O" --data-binary @"$f" -H "Content-Type: video/quicktime" "$U/carica?ext=mov" | plutil -extract id raw -o - -)
+            for i in $(seq 1 120); do r=$(curl -s -X POST -H "$O" "$U/stato?id=$id"); case "$r" in *fatto*|*errore*) break;; esac; sleep 1; done
+            b=$(basename "$f" .mov); echo "$1 $b: $r"; curl -s -X POST -H "$O" "$U/file?id=$id" -o "fatti/$1-$b.mp4"; curl -s -X POST -H "$O" "$U/fine?id=$id"; echo; ls -l "fatti/$1-$b.mp4"; done; }
+          mkdir -p fatti; giro arm
+          pkill -x ArnoConvert; sleep 1; (arch -x86_64 ./conv-x86 >/dev/null 2>&1 &) ; sleep 3; ps ax -o command | grep conv-x86 | grep -v grep; giro intel; pkill conv-x86 || true
+      - uses: actions/upload-artifact@v4
+        with: { name: fatti, path: fatti }
       - name: Pubblica
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          T=prova-mac-2.8.0
-          gh release view $T >/dev/null 2>&1 || gh release create $T --prerelease --target prova-mac-catalina --title "ARNOCUT PROVA per Mac 2.8.0 (Catalina e successivi)" --notes "Versione di PROVA, accanto alla 1.49.21. Serve Google Chrome (su Catalina: 128). La prima volta: clic destro sull'app > Apri."
-          gh release upload $T ArnoCut-Prova-2.8.0-Catalina.dmg ArnoCut-Prova-2.8.0-Catalina.pkg --clobber
+          T=prova-mac-2.15.0
+          gh release view $T >/dev/null 2>&1 || gh release create $T --prerelease --target prova-mac-catalina --title "ARNOCUT PROVA per Mac 2.15.0 (Catalina e successivi)" --notes "Versione di PROVA, accanto alla 1.49.21. Serve Google Chrome (su Catalina: 128). La prima volta: clic destro sull'app > Apri."
+          gh release upload $T ArnoCut-Prova-2.15.0-Catalina.dmg ArnoCut-Prova-2.15.0-Catalina.pkg --clobber
