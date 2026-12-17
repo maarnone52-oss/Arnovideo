@@ -35,7 +35,7 @@ jobs:
       - name: File .dmg e .pkg
         run: |
           set -e
-          V=2.18.1; APP="ARNOCUT Prova.app"
+          V=2.19.0; APP="ARNOCUT Prova.app"
           mkdir -p dmg && cp -R "$APP" dmg/ && ln -s /Applications dmg/Applicazioni
           cp "MacChrome/LEGGIMI - Come installare.txt" dmg/
           hdiutil create -volname "ARNOCUT Prova" -srcfolder dmg -fs HFS+ -ov -format UDZO ArnoCut-Prova-$V-Catalina.dmg
@@ -47,8 +47,8 @@ jobs:
       - name: Prova installazione e avvio
         run: |
           set -e
-          hdiutil attach ArnoCut-Prova-2.18.1-Catalina.dmg; ls -l "/Volumes/ARNOCUT Prova"
-          sudo installer -pkg ArnoCut-Prova-2.18.1-Catalina.pkg -target /
+          hdiutil attach ArnoCut-Prova-2.19.0-Catalina.dmg; ls -l "/Volumes/ARNOCUT Prova"
+          sudo installer -pkg ArnoCut-Prova-2.19.0-Catalina.pkg -target /
           codesign --verify "/Applications/ARNOCUT Prova.app"
           open "/Applications/ARNOCUT Prova.app"; sleep 25
           ps ax -o command | grep -- "--app=https" | grep -v grep | head -2
@@ -71,15 +71,17 @@ jobs:
           for f in fatti/*.mp4; do b=$(basename "$f" .mp4); echo "VERIFICA == $b"; ./verifica "MacChrome/prove/${b#*-}.mov" "$f"; done
           C="/Applications/ARNOCUT Prova.app/Contents/MacOS/ArnoConvert"
           for m in 0 1 2; do for f in MacChrome/prove/*.mov; do b=$(basename "$f" .mov); echo "VERIFICA modo $m $b: $(ARNO_MODO=$m "$C" --converti "$f" fatti/m$m-$b.mp4)"; done; done
+          for g in 0blocca 0cade; do defaults delete it.arnone.arnocut.prova metodo4 2>/dev/null || true; defaults delete ArnoConvert metodo4 2>/dev/null || true; t=$(date +%s); r=$(ARNO_FINTO=$g ARNO_ATTESA=6 "$C" --converti MacChrome/prove/colori.mov fatti/g.mp4); echo "VERIFICA finto $g in $(( $(date +%s) - t )) s: $r"; case "$r" in *"FATTO modo 2"*) ;; *) exit 1;; esac; done
+          defaults delete it.arnone.arnocut.prova metodo4 2>/dev/null || true
           for x in scolorito grigio debole; do r=$("$C" --giudica MacChrome/prove/colori.mov MacChrome/prove/$x.mp4); echo "VERIFICA $x (deve dire false): $r"; case "$r" in *"(false"*) ;; *) exit 1;; esac; done
           for m in 0 1 2; do r=$("$C" --giudica MacChrome/prove/colori.mov fatti/m$m-colori.mp4); echo "VERIFICA giusto m$m (deve dire true): $r"; case "$r" in *"(true"*) ;; *) exit 1;; esac; done
       - name: Pubblica
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          T=prova-mac-2.18.1
-          gh release view $T >/dev/null 2>&1 || gh release create $T --prerelease --target prova-mac-catalina --title "ARNOCUT PROVA per Mac 2.18.1 (Catalina e successivi)" --notes "Versione di PROVA, accanto alla 1.49.21. Serve Google Chrome (su Catalina: 128). La prima volta: clic destro sull'app > Apri."
-          gh release upload $T ArnoCut-Prova-2.18.1-Catalina.dmg ArnoCut-Prova-2.18.1-Catalina.pkg --clobber
+          T=prova-mac-2.19.0
+          gh release view $T >/dev/null 2>&1 || gh release create $T --prerelease --target prova-mac-catalina --title "ARNOCUT PROVA per Mac 2.19.0 (Catalina e successivi)" --notes "Versione di PROVA, accanto alla 1.49.21. Serve Google Chrome (su Catalina: 128). La prima volta: clic destro sull'app > Apri."
+          gh release upload $T ArnoCut-Prova-2.19.0-Catalina.dmg ArnoCut-Prova-2.19.0-Catalina.pkg --clobber
   # lo stesso controllo su un Mac Intel vero
   intel:
     runs-on: macos-15-intel

@@ -6,11 +6,11 @@ import Foundation
 import VideoToolbox
 
 let PORTA: UInt16 = 47821
-let VERSIONE = 3
+let VERSIONE = 4
 let ORIGINE = "https://maarnone52-oss.github.io"
 signal(SIGPIPE, SIG_IGN)
 
-final class Lavoro { var stato = "attesa"; var p = 0.0; var msg = ""; var modo = ""; var note = ""; var annulla = false; let src: URL; let dst: URL
+final class Lavoro { var stato = "attesa"; var p = 0.0; var msg = ""; var modo = ""; var note = ""; var fase = ""; var dubbio = false; var annulla = false; let src: URL; let dst: URL
   init(_ s: URL, _ d: URL) { src = s; dst = d } }
 let lucchetto = NSLock()
 var lavori: [String: Lavoro] = [:]
@@ -25,7 +25,9 @@ struct Guasto: Error { let m: String; init(_ m: String) { self.m = m } }
 /* Su alcuni Mac (Catalina, schede grafiche Intel) una delle strade del motore video perde i colori. Per questo ce ne sono tre:
    si prova ognuna su un secondo di filmato, si confrontano i colori con l'originale e si usa la prima che li rispetta. */
 let MODI = ["composizione", "esportazione", "composizione, codifica senza scheda grafica"]
-var modoBuono: Int?   // la strada già riuscita su questo Mac si prova per prima
+// il figlio racconta a che punto è: una riga ogni tanto, così chi lo sorveglia sa che è vivo
+let penna = DispatchQueue(label: "penna"); var ultimaRiga = 0.0
+func racconta(_ t: String, sempre: Bool = false) { penna.sync { let n = ProcessInfo.processInfo.systemUptime; if sempre || n - ultimaRiga > 0.3 { ultimaRiga = n; print(t); fflush(stdout) } } }
 
 func leggi(_ asset: AVAsset, _ vt: AVAssetTrack, _ dst: URL, _ j: Lavoro, _ limite: Double?, software: Bool) throws {
   let dur = limite.map { CMTime(seconds: min($0, asset.duration.seconds), preferredTimescale: 600) } ?? asset.duration
@@ -80,7 +82,7 @@ func leggi(_ asset: AVAsset, _ vt: AVAssetTrack, _ dst: URL, _ j: Lavoro, _ limi
     i.requestMediaDataWhenReady(on: DispatchQueue(label: q)) {
       while i.isReadyForMoreMediaData && !fine {
         if !con({ j.annulla }), reader.status == .reading, let b = o.copyNextSampleBuffer(), writer.status == .writing {
-          if avanza && limite == nil { let t = CMSampleBufferGetPresentationTimeStamp(b).seconds; con { j.p = min(0.99, t / tot) } }
+          if avanza { racconta("P \(min(0.99, CMSampleBufferGetPresentationTimeStamp(b).seconds / tot))") }
           if i.append(b) { continue }
         }
         fine = true; i.markAsFinished(); g.leave()
@@ -103,7 +105,7 @@ func esporta(_ asset: AVAsset, _ vt: AVAssetTrack, _ dst: URL, _ j: Lavoro, _ li
   x.outputURL = dst; x.outputFileType = .mp4; x.shouldOptimizeForNetworkUse = true
   if let l = limite { x.timeRange = CMTimeRange(start: .zero, duration: CMTime(seconds: min(l, asset.duration.seconds), preferredTimescale: 600)) }
   let s = DispatchSemaphore(value: 0); x.exportAsynchronously { s.signal() }
-  while s.wait(timeout: .now() + 0.3) == .timedOut { if con({ j.annulla }) { x.cancelExport() } else if limite == nil { con { j.p = min(0.99, Double(x.progress)) } } }
+  var pp: Float = -1; while s.wait(timeout: .now() + 0.3) == .timedOut { if x.progress > pp { pp = x.progress; racconta("P \(min(0.99, Double(pp)))") } }
   if con({ j.annulla }) { throw Guasto("annullata") }
   guard x.status == .completed else { throw Guasto(x.error?.localizedDescription ?? "esportazione non riuscita") }
 }
@@ -138,33 +140,70 @@ func diretta(_ a: AVAsset, _ t: Double) -> Quadro? {   // fotogramma decodificat
 func generata(_ a: AVAsset, _ t: Double) -> Quadro? { let g = AVAssetImageGenerator(asset: a); g.appliesPreferredTrackTransform = true; g.requestedTimeToleranceBefore = .zero; g.requestedTimeToleranceAfter = CMTime(value: 1, timescale: 10); return (try? g.copyCGImage(at: CMTime(seconds: t, preferredTimescale: 600), actualTime: nil)).flatMap { quadro($0, .identity) } }
 // distanza media del colore punto per punto, e colore medio dell'originale
 func scarto(_ o: Quadro, _ u: Quadro) -> (Double, Double) { var d = 0.0, c = 0.0; for i in 0..<o.b.count { d += hypot(o.b[i] - u.b[i], o.r[i] - u.r[i]); c += hypot(o.b[i], o.r[i]) }; let n = Double(o.b.count); return (d / n, c / n) }
-func giudica(_ src: AVAsset, _ dst: URL, _ fino: Double) -> (Bool, String) {
-  let d = AVURLAsset(url: dst); var male = 0, visti = 0, testo = ""
-  for q in [0.15, 0.5, 0.8] { let t = q * fino
+// ok, quanto è lontano (più basso è meglio), testo
+func giudica(_ src: AVAsset, _ dst: URL, _ tempi: [Double]) -> (Bool, Double, String) {
+  let d = AVURLAsset(url: dst); var male = 0, visti = 0, testo = "", peggio = 0.0
+  for t in tempi {
     // se i due modi di leggere l'originale non vanno d'accordo, fa fede quello che ha più colore
-    guard let o = [diretta(src, t), generata(src, t)].compactMap({ $0 }).max(by: { $0.ricchezza < $1.ricchezza }) else { continue }
-    let U = [diretta(d, t), generata(d, t)].compactMap { $0 }; guard !U.isEmpty else { continue }
+    let o1 = diretta(src, t); racconta("V", sempre: true); let o2 = generata(src, t); racconta("V", sempre: true)
+    guard let o = [o1, o2].compactMap({ $0 }).max(by: { $0.ricchezza < $1.ricchezza }) else { continue }
+    let u1 = diretta(d, t), u2 = generata(d, t); racconta("V", sempre: true); let U = [u1, u2].compactMap { $0 }; guard !U.isEmpty else { continue }
     visti += 1; let z = U.map { scarto(o, $0) }.max { $0.0 < $1.0 }!, ro = o.ricchezza, ru = U.map { $0.ricchezza }.min()!
     let ok = z.0 <= max(3.5, z.1 * 0.35) && (ro < 2 || ru > ro * 0.45); if !ok { male += 1 }
+    peggio = max(peggio, z.0 / max(3.5, z.1 * 0.35) + (ro < 2 ? 0 : max(0, 1 - ru / ro)))
     testo += String(format: "[%.1f/%.1f %.1f→%.1f %@]", z.0, z.1, ro, ru, ok ? "ok" : "NO")
   }
-  return (visti > 0 && male == 0, testo)
+  return (visti > 0 && male == 0, visti > 0 ? peggio : 99, testo.isEmpty ? "[senza immagini]" : testo)
+}
+// ---------- il figlio: un solo metodo, un solo file ----------
+func lavora(_ m: Int, _ src: URL, _ dst: URL, _ limite: Double?) -> Never {
+  do {
+    if let g = ProcessInfo.processInfo.environment["ARNO_FINTO"] { if g == "\(m)blocca" { sleep(600) }; if g == "\(m)cade" { abort() } }   // solo per le prove
+    let j = Lavoro(src, dst), asset = AVURLAsset(url: src, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
+    guard let vt = asset.tracks(withMediaType: .video).first else { throw Guasto("nel file non c'è il video") }
+    racconta("D \(asset.duration.seconds)", sempre: true)
+    if m == 1 { try esporta(asset, vt, dst, j, limite) } else { try leggi(asset, vt, dst, j, limite, software: m == 2) }
+    racconta("C", sempre: true); let dur = asset.duration.seconds, g = giudica(asset, dst, limite != nil ? [min(limite!, dur) * 0.5] : [dur * 0.3, dur * 0.75])
+    racconta("G \(g.0 ? 1 : 0) \(g.1) \(g.2)", sempre: true); exit(0)
+  } catch { racconta("E " + ((error as? Guasto)?.m ?? error.localizedDescription), sempre: true); exit(1) }
+}
+// ---------- chi sorveglia ----------
+struct Esito { var ok = false, punti = 99.0, testo = "", fatto = false }
+func figlio(_ j: Lavoro, _ m: Int, _ dst: URL, _ limite: Double?) -> Esito {
+  let p = Process(), tubo = Pipe(); p.executableURL = URL(fileURLWithPath: Bundle.main.executablePath ?? CommandLine.arguments[0])
+  p.arguments = ["--lavora", "\(m)", j.src.path, dst.path, "\(limite ?? 0)"]; p.standardOutput = tubo; p.standardError = FileHandle.nullDevice
+  var e = Esito(), resto = "", vivo = ProcessInfo.processInfo.systemUptime; let chiave = NSLock(), chiuso = DispatchSemaphore(value: 0)
+  func riga(_ l: String) { vivo = ProcessInfo.processInfo.systemUptime; let v = l.dropFirst(2)
+    switch l.prefix(1) { case "P": if limite == nil, let x = Double(v) { con { j.p = x } }
+      case "C": con { j.fase = "controllo i colori" }
+      case "G": let q = v.split(separator: " ", maxSplits: 2).map(String.init); if q.count == 3 { e.ok = q[0] == "1"; e.punti = Double(q[1]) ?? 99; e.testo = q[2]; e.fatto = true }
+      case "E": e.testo = "[" + v + "]"
+      default: break } }
+  tubo.fileHandleForReading.readabilityHandler = { h in let d = h.availableData; if d.isEmpty { h.readabilityHandler = nil; chiuso.signal(); return }
+    chiave.lock(); resto += String(decoding: d, as: UTF8.self); while let i = resto.firstIndex(of: "\n") { riga(String(resto[..<i])); resto = String(resto[resto.index(after: i)...]) }; chiave.unlock() }
+  con { j.fase = limite != nil ? "provo il metodo \(m + 1)" : "" ; if limite == nil { j.p = 0 } }
+  do { try p.run() } catch { e.testo = "[non parte]"; return e }
+  var fermo = false; let attesa = ProcessInfo.processInfo.environment["ARNO_ATTESA"].flatMap(Double.init) ?? 60
+  while p.isRunning { usleep(200_000); chiave.lock(); let z = ProcessInfo.processInfo.systemUptime - vivo; chiave.unlock()
+    if con({ j.annulla }) { kill(p.processIdentifier, SIGKILL); break }; if z > attesa { fermo = true; kill(p.processIdentifier, SIGKILL); break } }
+  p.waitUntilExit(); _ = chiuso.wait(timeout: .now() + 2); chiave.lock(); defer { chiave.unlock() }
+  if fermo { e.fatto = false; e.ok = false; e.testo = "[fermo]" } else if !e.fatto && e.testo.isEmpty { e.testo = "[caduto \(p.terminationStatus)]" }
+  return e
 }
 func converti(_ j: Lavoro) throws {
-  let asset = AVURLAsset(url: j.src, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
-  guard let vt = asset.tracks(withMediaType: .video).first else { throw Guasto("nel file non c'è il video") }
-  func passa(_ m: Int, _ dst: URL, _ l: Double?) throws { if m == 1 { try esporta(asset, vt, dst, j, l) } else { try leggi(asset, vt, dst, j, l, software: m == 2) } }
-  var ordine = [0, 1, 2]; if let f = ProcessInfo.processInfo.environment["ARNO_MODO"].flatMap(Int.init) { ordine = [f] } else if let b = con({ modoBuono }) { ordine.removeAll { $0 == b }; ordine.insert(b, at: 0) }
-  let dur = asset.duration.seconds, prova = j.dst.deletingPathExtension().appendingPathExtension("prova.mp4"); var note = ""
-  defer { try? FileManager.default.removeItem(at: prova) }
+  let prova = j.dst.deletingPathExtension().appendingPathExtension("prova.mp4"); defer { try? FileManager.default.removeItem(at: prova) }
+  var note = "", voti: [(Int, Double)] = [], ordine = [0, 1, 2]; let memoria = UserDefaults.standard, noto = memoria.object(forKey: "metodo4") as? Int
+  if let f = ProcessInfo.processInfo.environment["ARNO_MODO"].flatMap(Int.init) { ordine = [f] } else if let b = noto, ordine.contains(b) { ordine.removeAll { $0 == b }; ordine.insert(b, at: 0) }
+  func intero(_ m: Int) -> Esito { con { ultimo = DispatchTime.now().uptimeNanoseconds }; let e = figlio(j, m, j.dst, nil); note += "\(m + 1)\(e.testo) "; return e }
+  func buono(_ m: Int, _ dubbio: Bool) { con { j.modo = "\(m + 1)"; j.note = note; j.dubbio = dubbio }; if !dubbio { memoria.set(m, forKey: "metodo4") } }
   for m in ordine {
-    do {
-      if dur > 3 { try passa(m, prova, 1); let (ok, t) = giudica(asset, prova, 1); note += "\(m + 1)\(t) "; if !ok { continue } }
-      try passa(m, j.dst, nil); let (ok, t) = giudica(asset, j.dst, dur); note += "\(m + 1)\(t) "
-      if ok { con { modoBuono = m; j.modo = "\(m + 1)"; j.note = note }; return }
-    } catch { if con({ j.annulla }) { throw error }; note += "\(m + 1)[\((error as? Guasto)?.m ?? error.localizedDescription)] " }
+    if m != noto { let e = figlio(j, m, prova, 1); note += "\(m + 1)\(e.testo) "; if con({ j.annulla }) { throw Guasto("annullata") }; if !e.fatto { continue }; if !e.ok { voti.append((m, e.punti)); continue } }   // prima un secondo di prova
+    let e = intero(m); if con({ j.annulla }) { throw Guasto("annullata") }
+    if e.ok { buono(m, false); return }; if e.fatto { voti.append((m, e.punti)) }
   }
-  try? FileManager.default.removeItem(at: j.dst); throw Guasto("i colori non risultano fedeli con nessun metodo. Codice: " + note)
+  // nessuno convince del tutto: meglio il più fedele, con un avviso, che niente
+  for (m, _) in voti.sorted(by: { $0.1 < $1.1 }) { let e = intero(m); if con({ j.annulla }) { throw Guasto("annullata") }; if e.fatto { buono(m, true); return } }
+  try? FileManager.default.removeItem(at: j.dst); throw Guasto("nessun metodo è riuscito. Codice: " + note)
 }
 func togli(_ id: String) { if let j = con({ lavori.removeValue(forKey: id) }) { con { j.annulla = true }; try? FileManager.default.removeItem(at: j.src); try? FileManager.default.removeItem(at: j.dst) } }
 
@@ -210,7 +249,7 @@ func servi(_ fd: Int32) {
     }
   case "/stato":
     guard let j = con({ lavori[id] }) else { json(fd, ["s": "errore", "m": "lavoro sconosciuto"]); return }
-    let r = con { (j.stato, j.p, j.msg, j.modo, j.note) }; json(fd, ["s": r.0, "p": r.1, "m": r.2, "modo": r.3, "note": r.4])
+    let r = con { (j.stato, j.p, j.msg, j.modo, j.note, j.fase, j.dubbio) }; json(fd, ["s": r.0, "p": r.1, "m": r.2, "modo": r.3, "note": r.4, "fase": r.5, "dubbio": r.6])
   case "/file":
     guard let j = con({ lavori[id] }), con({ j.stato }) == "fatto", let f = FileHandle(forReadingAtPath: j.dst.path) else { json(fd, ["errore": "file non pronto"], "404 Not Found"); return }
     let len = Int(f.seekToEndOfFile()); f.seek(toFileOffset: 0)
@@ -223,8 +262,9 @@ func servi(_ fd: Int32) {
 
 // uso da riga di comando, per le prove
 let AR = CommandLine.arguments
+if AR.count == 6, AR[1] == "--lavora" { let l = Double(AR[5]) ?? 0; lavora(Int(AR[2]) ?? 0, URL(fileURLWithPath: AR[3]), URL(fileURLWithPath: AR[4]), l > 0 ? l : nil) }
 if AR.count == 4, AR[1] == "--converti" { let j = Lavoro(URL(fileURLWithPath: AR[2]), URL(fileURLWithPath: AR[3])); do { try converti(j); print("FATTO modo", j.modo, j.note); exit(0) } catch { print("ERRORE", (error as? Guasto)?.m ?? "\(error)"); exit(1) } }
-if AR.count == 4, AR[1] == "--giudica" { let a = AVURLAsset(url: URL(fileURLWithPath: AR[2])); print("GIUDIZIO", giudica(a, URL(fileURLWithPath: AR[3]), a.duration.seconds)); exit(0) }
+if AR.count == 4, AR[1] == "--giudica" { let a = AVURLAsset(url: URL(fileURLWithPath: AR[2])); print("GIUDIZIO", giudica(a, URL(fileURLWithPath: AR[3]), [1, 3])); exit(0) }
 
 let s = socket(AF_INET, SOCK_STREAM, 0); var uno: Int32 = 1
 setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &uno, socklen_t(MemoryLayout<Int32>.size))
