@@ -3,6 +3,8 @@
 URL="https://maarnone52-oss.github.io/Prove/arnovideo/?mac=1"
 # convertitore dei video HEVC dell'iPhone: resta acceso in sottofondo, solo su questo Mac
 D="$(cd "$(dirname "$0")" && pwd)"
+# se in sottofondo è rimasto acceso quello di una versione vecchia, si spegne e lascia il posto
+curl -s -m 2 -X POST -H "Origin: https://maarnone52-oss.github.io" http://127.0.0.1:47821/ciao | grep -q '"v":2' || { pkill -x ArnoConvert && sleep 1; }
 [ -x "$D/ArnoConvert" ] && nohup "$D/ArnoConvert" >/dev/null 2>&1 &
 if open -Ra "Google Chrome" >/dev/null 2>&1; then
   open -na "Google Chrome" --args --app="$URL" --window-size=1280,860

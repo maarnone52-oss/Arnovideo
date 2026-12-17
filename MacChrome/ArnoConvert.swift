@@ -3,13 +3,14 @@
 // li converte in MP4 H.264 con il motore video di macOS e li restituisce. Niente esce dal computer.
 import AVFoundation
 import Foundation
+import VideoToolbox
 
 let PORTA: UInt16 = 47821
-let VERSIONE = 1
+let VERSIONE = 2
 let ORIGINE = "https://maarnone52-oss.github.io"
 signal(SIGPIPE, SIG_IGN)
 
-final class Lavoro { var stato = "attesa"; var p = 0.0; var msg = ""; var annulla = false; let src: URL; let dst: URL
+final class Lavoro { var stato = "attesa"; var p = 0.0; var msg = ""; var modo = ""; var note = ""; var annulla = false; let src: URL; let dst: URL
   init(_ s: URL, _ d: URL) { src = s; dst = d } }
 let lucchetto = NSLock()
 var lavori: [String: Lavoro] = [:]
@@ -21,12 +22,14 @@ let cartella = FileManager.default.temporaryDirectory.appendingPathComponent("Ar
 struct Guasto: Error { let m: String; init(_ m: String) { self.m = m } }
 
 // ---------- conversione ----------
-func converti(_ j: Lavoro) throws {
-  let asset = AVURLAsset(url: j.src, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
-  guard let vt = asset.tracks(withMediaType: .video).first else { throw Guasto("nel file non c'è il video") }
-  let dur = asset.duration
-  // misura finale: diritta, mai oltre il Full HD
-  let r = CGRect(origin: .zero, size: vt.naturalSize).applying(vt.preferredTransform)
+/* Su alcuni Mac (Catalina, schede grafiche Intel) una delle strade del motore video perde i colori. Per questo ce ne sono tre:
+   si prova ognuna su un secondo di filmato, si confrontano i colori con l'originale e si usa la prima che li rispetta. */
+let MODI = ["composizione", "esportazione", "composizione, codifica senza scheda grafica"]
+var modoBuono: Int?   // la strada già riuscita su questo Mac si prova per prima
+
+func leggi(_ asset: AVAsset, _ vt: AVAssetTrack, _ dst: URL, _ j: Lavoro, _ limite: Double?, software: Bool) throws {
+  let dur = limite.map { CMTime(seconds: min($0, asset.duration.seconds), preferredTimescale: 600) } ?? asset.duration
+  let r = CGRect(origin: .zero, size: vt.naturalSize).applying(vt.preferredTransform)   // misura finale: diritta, mai oltre il Full HD
   let w0 = abs(r.width), h0 = abs(r.height)
   guard w0 > 1, h0 > 1 else { throw Guasto("misura del video sconosciuta") }
   let k = min(1, 1920 / max(w0, h0), 1088 / min(w0, h0))
@@ -38,13 +41,15 @@ func converti(_ j: Lavoro) throws {
   let comp = AVMutableVideoComposition()
   comp.renderSize = CGSize(width: W, height: H); comp.frameDuration = passo.1
   comp.colorPrimaries = AVVideoColorPrimaries_ITU_R_709_2; comp.colorTransferFunction = AVVideoTransferFunction_ITU_R_709_2; comp.colorYCbCrMatrix = AVVideoYCbCrMatrix_ITU_R_709_2
-  let ins = AVMutableVideoCompositionInstruction(); ins.timeRange = CMTimeRange(start: .zero, duration: dur)
+  let ins = AVMutableVideoCompositionInstruction(); ins.timeRange = CMTimeRange(start: .zero, duration: asset.duration)
   let li = AVMutableVideoCompositionLayerInstruction(assetTrack: vt)
   li.setTransform(vt.preferredTransform.concatenating(CGAffineTransform(translationX: -r.minX, y: -r.minY)).concatenating(CGAffineTransform(scaleX: W / w0, y: H / h0)), at: .zero)
   ins.layerInstructions = [li]; comp.instructions = [ins]
 
   let reader = try AVAssetReader(asset: asset)
-  let vo = AVAssetReaderVideoCompositionOutput(videoTracks: [vt], videoSettings: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange])
+  if limite != nil { reader.timeRange = CMTimeRange(start: .zero, duration: dur) }
+  // BGRA e non 4:2:0: è nel passaggio dei piani del colore che certe schede grafiche sbagliano
+  let vo = AVAssetReaderVideoCompositionOutput(videoTracks: [vt], videoSettings: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA])
   vo.videoComposition = comp; vo.alwaysCopiesSampleData = false
   guard reader.canAdd(vo) else { throw Guasto("video non leggibile") }
   reader.add(vo)
@@ -53,13 +58,16 @@ func converti(_ j: Lavoro) throws {
     let o = AVAssetReaderTrackOutput(track: at, outputSettings: [AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: 48000, AVNumberOfChannelsKey: 2, AVLinearPCMBitDepthKey: 16, AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false, AVLinearPCMIsNonInterleaved: false])
     if reader.canAdd(o) { reader.add(o); ao = o }
   }
-  try? FileManager.default.removeItem(at: j.dst)
-  let writer = try AVAssetWriter(outputURL: j.dst, fileType: .mp4)
+  try? FileManager.default.removeItem(at: dst)
+  let writer = try AVAssetWriter(outputURL: dst, fileType: .mp4)
   writer.shouldOptimizeForNetworkUse = true
   let bit = Int(min(40_000_000, max(4_000_000, Double(W * H) * min(60, passo.0) * 0.26)))
-  let vi = AVAssetWriterInput(mediaType: .video, outputSettings: [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: Int(W), AVVideoHeightKey: Int(H),
+  var vs: [String: Any] = [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: Int(W), AVVideoHeightKey: Int(H),
     AVVideoColorPropertiesKey: [AVVideoColorPrimariesKey: AVVideoColorPrimaries_ITU_R_709_2, AVVideoTransferFunctionKey: AVVideoTransferFunction_ITU_R_709_2, AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_709_2],
-    AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: bit, AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel, AVVideoMaxKeyFrameIntervalKey: Int(passo.0.rounded() / 2), AVVideoExpectedSourceFrameRateKey: Int(passo.0.rounded())]])
+    AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: bit, AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel, AVVideoMaxKeyFrameIntervalKey: Int(passo.0.rounded() / 2), AVVideoExpectedSourceFrameRateKey: Int(passo.0.rounded())]]
+  if software { vs[AVVideoEncoderSpecificationKey] = [kVTVideoEncoderSpecification_EnableHardwareAcceleratedVideoEncoder as String: false] }
+  guard writer.canApply(outputSettings: vs, forMediaType: .video) else { throw Guasto("codifica non disponibile") }
+  let vi = AVAssetWriterInput(mediaType: .video, outputSettings: vs)
   vi.expectsMediaDataInRealTime = false; writer.add(vi)
   var ai: AVAssetWriterInput?
   if ao != nil { let i = AVAssetWriterInput(mediaType: .audio, outputSettings: [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 48000, AVNumberOfChannelsKey: 2, AVEncoderBitRateKey: 256000]); i.expectsMediaDataInRealTime = false; writer.add(i); ai = i }
@@ -72,7 +80,7 @@ func converti(_ j: Lavoro) throws {
     i.requestMediaDataWhenReady(on: DispatchQueue(label: q)) {
       while i.isReadyForMoreMediaData && !fine {
         if !con({ j.annulla }), reader.status == .reading, let b = o.copyNextSampleBuffer(), writer.status == .writing {
-          if avanza { let t = CMSampleBufferGetPresentationTimeStamp(b).seconds; con { j.p = min(0.99, t / tot) } }
+          if avanza && limite == nil { let t = CMSampleBufferGetPresentationTimeStamp(b).seconds; con { j.p = min(0.99, t / tot) } }
           if i.append(b) { continue }
         }
         fine = true; i.markAsFinished(); g.leave()
@@ -86,6 +94,67 @@ func converti(_ j: Lavoro) throws {
   if reader.status == .failed || writer.status == .failed { let e = reader.error ?? writer.error; writer.cancelWriting(); throw Guasto(e?.localizedDescription ?? "conversione non riuscita") }
   let s = DispatchSemaphore(value: 0); writer.finishWriting { s.signal() }; s.wait()
   guard writer.status == .completed else { throw Guasto(writer.error?.localizedDescription ?? "conversione non riuscita") }
+}
+// la stessa esportazione di QuickTime
+func esporta(_ asset: AVAsset, _ vt: AVAssetTrack, _ dst: URL, _ j: Lavoro, _ limite: Double?) throws {
+  let a = abs(vt.naturalSize.width), b = abs(vt.naturalSize.height)
+  guard let x = AVAssetExportSession(asset: asset, presetName: max(a, b) > 1920 || min(a, b) > 1088 ? AVAssetExportPreset1920x1080 : AVAssetExportPresetHighestQuality) else { throw Guasto("esportazione non disponibile") }
+  try? FileManager.default.removeItem(at: dst)
+  x.outputURL = dst; x.outputFileType = .mp4; x.shouldOptimizeForNetworkUse = true
+  if let l = limite { x.timeRange = CMTimeRange(start: .zero, duration: CMTime(seconds: min(l, asset.duration.seconds), preferredTimescale: 600)) }
+  let s = DispatchSemaphore(value: 0); x.exportAsynchronously { s.signal() }
+  while s.wait(timeout: .now() + 0.3) == .timedOut { if con({ j.annulla }) { x.cancelExport() } else if limite == nil { con { j.p = min(0.99, Double(x.progress)) } } }
+  if con({ j.annulla }) { throw Guasto("annullata") }
+  guard x.status == .completed else { throw Guasto(x.error?.localizedDescription ?? "esportazione non riuscita") }
+}
+// ---------- controllo dei colori ----------
+struct Tinta { var cb = 0.0, cr = 0.0, sp = 0.0 }   // media dei due colori e quanto variano nell'immagine
+func tinta(_ c: CGImage) -> Tinta? {
+  let n = 64; var b = [UInt8](repeating: 0, count: n * n * 4)
+  guard let cs = CGColorSpace(name: CGColorSpace.sRGB), let x = CGContext(data: &b, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n * 4, space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+  x.interpolationQuality = .medium; x.draw(c, in: CGRect(x: 0, y: 0, width: n, height: n))
+  var A = [Double](), B = [Double]()
+  for i in stride(from: 0, to: b.count, by: 4) { let r = Double(b[i]), g = Double(b[i + 1]), u = Double(b[i + 2]); A.append(-0.1146 * r - 0.3854 * g + 0.5 * u); B.append(0.5 * r - 0.4542 * g - 0.0458 * u) }
+  let m = Double(A.count), ma = A.reduce(0, +) / m, mb = B.reduce(0, +) / m
+  let v = A.reduce(0) { $0 + ($1 - ma) * ($1 - ma) } + B.reduce(0) { $0 + ($1 - mb) * ($1 - mb) }
+  return Tinta(cb: ma, cr: mb, sp: (v / m).squareRoot())
+}
+func diretta(_ a: AVAsset, _ t: Double) -> Tinta? {   // fotogramma decodificato senza passare dalla composizione
+  guard let v = a.tracks(withMediaType: .video).first, let r = try? AVAssetReader(asset: a) else { return nil }
+  let o = AVAssetReaderTrackOutput(track: v, outputSettings: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]); guard r.canAdd(o) else { return nil }
+  r.add(o); r.timeRange = CMTimeRange(start: CMTime(seconds: t, preferredTimescale: 600), duration: CMTime(seconds: 0.5, preferredTimescale: 600)); guard r.startReading() else { return nil }
+  defer { r.cancelReading() }
+  while let b = o.copyNextSampleBuffer() { if let p = CMSampleBufferGetImageBuffer(b) { var c: CGImage?; VTCreateCGImageFromCVPixelBuffer(p, options: nil, imageOut: &c); return c.flatMap(tinta) } }
+  return nil
+}
+func generata(_ a: AVAsset, _ t: Double) -> Tinta? { let g = AVAssetImageGenerator(asset: a); g.requestedTimeToleranceBefore = .zero; g.requestedTimeToleranceAfter = CMTime(value: 1, timescale: 10); return (try? g.copyCGImage(at: CMTime(seconds: t, preferredTimescale: 600), actualTime: nil)).flatMap(tinta) }
+func giudica(_ src: AVAsset, _ dst: URL, _ fino: Double) -> (Bool, String) {
+  let d = AVURLAsset(url: dst); var male = 0, visti = 0, testo = ""
+  for q in [0.15, 0.5, 0.8] { let t = q * fino
+    let R = [diretta(src, t), generata(src, t)].compactMap { $0 }, U = [diretta(d, t), generata(d, t)].compactMap { $0 }
+    guard !R.isEmpty, !U.isEmpty else { continue }
+    visti += 1; let sr = R.map { $0.sp }.max()!, su = U.map { $0.sp }.min()!
+    let vicino = U.allSatisfy { u in R.contains { abs($0.cb - u.cb) < 14 && abs($0.cr - u.cr) < 14 } }
+    if !vicino || sr > 3 && su < sr * 0.35 { male += 1 }
+    testo += String(format: "[%.1f→%.1f %@]", sr, su, vicino ? "ok" : "tinta")
+  }
+  return (visti > 0 && male == 0, testo)
+}
+func converti(_ j: Lavoro) throws {
+  let asset = AVURLAsset(url: j.src, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
+  guard let vt = asset.tracks(withMediaType: .video).first else { throw Guasto("nel file non c'è il video") }
+  func passa(_ m: Int, _ dst: URL, _ l: Double?) throws { if m == 1 { try esporta(asset, vt, dst, j, l) } else { try leggi(asset, vt, dst, j, l, software: m == 2) } }
+  var ordine = [0, 1, 2]; if let f = ProcessInfo.processInfo.environment["ARNO_MODO"].flatMap(Int.init) { ordine = [f] } else if let b = con({ modoBuono }) { ordine.removeAll { $0 == b }; ordine.insert(b, at: 0) }
+  let dur = asset.duration.seconds, prova = j.dst.deletingPathExtension().appendingPathExtension("prova.mp4"); var note = ""
+  defer { try? FileManager.default.removeItem(at: prova) }
+  for m in ordine {
+    do {
+      if dur > 3 { try passa(m, prova, 1); let (ok, t) = giudica(asset, prova, 1); note += "\(m + 1)\(t) "; if !ok { continue } }
+      try passa(m, j.dst, nil); let (ok, t) = giudica(asset, j.dst, dur); note += "\(m + 1)\(t) "
+      if ok { con { modoBuono = m; j.modo = "\(m + 1)"; j.note = note }; return }
+    } catch { if con({ j.annulla }) { throw error }; note += "\(m + 1)[\((error as? Guasto)?.m ?? error.localizedDescription)] " }
+  }
+  try? FileManager.default.removeItem(at: j.dst); throw Guasto("i colori non risultano fedeli con nessun metodo. Codice: " + note)
 }
 func togli(_ id: String) { if let j = con({ lavori.removeValue(forKey: id) }) { con { j.annulla = true }; try? FileManager.default.removeItem(at: j.src); try? FileManager.default.removeItem(at: j.dst) } }
 
@@ -131,7 +200,7 @@ func servi(_ fd: Int32) {
     }
   case "/stato":
     guard let j = con({ lavori[id] }) else { json(fd, ["s": "errore", "m": "lavoro sconosciuto"]); return }
-    let r = con { (j.stato, j.p, j.msg) }; json(fd, ["s": r.0, "p": r.1, "m": r.2])
+    let r = con { (j.stato, j.p, j.msg, j.modo, j.note) }; json(fd, ["s": r.0, "p": r.1, "m": r.2, "modo": r.3, "note": r.4])
   case "/file":
     guard let j = con({ lavori[id] }), con({ j.stato }) == "fatto", let f = FileHandle(forReadingAtPath: j.dst.path) else { json(fd, ["errore": "file non pronto"], "404 Not Found"); return }
     let len = Int(f.seekToEndOfFile()); f.seek(toFileOffset: 0)
@@ -141,6 +210,11 @@ func servi(_ fd: Int32) {
   default: json(fd, ["errore": "richiesta"], "404 Not Found")
   }
 }
+
+// uso da riga di comando, per le prove
+let AR = CommandLine.arguments
+if AR.count == 4, AR[1] == "--converti" { let j = Lavoro(URL(fileURLWithPath: AR[2]), URL(fileURLWithPath: AR[3])); do { try converti(j); print("FATTO modo", j.modo, j.note); exit(0) } catch { print("ERRORE", (error as? Guasto)?.m ?? "\(error)"); exit(1) } }
+if AR.count == 4, AR[1] == "--giudica" { let a = AVURLAsset(url: URL(fileURLWithPath: AR[2])); print("GIUDIZIO", giudica(a, URL(fileURLWithPath: AR[3]), a.duration.seconds)); exit(0) }
 
 let s = socket(AF_INET, SOCK_STREAM, 0); var uno: Int32 = 1
 setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &uno, socklen_t(MemoryLayout<Int32>.size))
