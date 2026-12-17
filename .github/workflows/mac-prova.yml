@@ -65,8 +65,10 @@ jobs:
             b=$(basename "$f" .mov); echo "$1 $b: $r"; curl -s -X POST -H "$O" "$U/file?id=$id" -o "fatti/$1-$b.mp4"; curl -s -X POST -H "$O" "$U/fine?id=$id"; echo; ls -l "fatti/$1-$b.mp4"; done; }
           mkdir -p fatti; giro arm
           pkill -x ArnoConvert; sleep 1; (arch -x86_64 ./conv-x86 >/dev/null 2>&1 &) ; sleep 3; ps ax -o command | grep conv-x86 | grep -v grep; giro intel; pkill conv-x86 || true
-      - uses: actions/upload-artifact@v4
-        with: { name: fatti, path: fatti }
+      - name: Verifica dei file convertiti
+        run: |
+          swiftc MacChrome/prove/verifica.swift -o verifica 2>/dev/null
+          for f in fatti/*.mp4; do b=$(basename "$f" .mp4); echo "VERIFICA == $b"; ./verifica "MacChrome/prove/${b#*-}.mov" "$f"; done
       - name: Pubblica
         env:
           GH_TOKEN: ${{ github.token }}
