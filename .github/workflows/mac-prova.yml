@@ -12,9 +12,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
+          git fetch -q --depth 1 origin 6f064df9 2>/dev/null || true
           swiftc -O MacChrome/ArnoConvert.swift -o ArnoConvert 2>/dev/null
-          f=$PWD/MacChrome/prove/dritto.mov
-          echo "DIAG 1 figlio da solo"; (./ArnoConvert --lavora 0 $f $PWD/a.mp4 1 | while read -r l; do echo "DIAG $(date +%S) $l"; done) & sleep 20
-          if pgrep -x ArnoConvert; then sample ArnoConvert 2 -file s1.txt >/dev/null; echo "DIAG figlio fermo"; sed -n '/Call graph/,/Total number/p' s1.txt | head -90; pkill -x ArnoConvert; fi
-          echo "DIAG 2 genitore"; (./ArnoConvert --converti $f $PWD/b.mp4 2>&1 | sed 's/^/DIAG /') & sleep 25
-          for p in $(pgrep -x ArnoConvert); do echo "DIAG processo $(ps -o pid,etime,command -p $p | tail -1)"; sample $p 2 -file s.txt >/dev/null; sed -n '/Call graph/,/Total number/p' s.txt | head -70; done; pkill -x ArnoConvert || true
+          for f in MacChrome/prove/*.mov; do t=$(date +%s); r=$(ARNO_ATTESA=40 ./ArnoConvert --converti $PWD/$f $PWD/b.mp4 2>&1 | tail -1); echo "DIAG $(basename $f) $(( $(date +%s) - t )) s: $r"; done
+          ./ArnoConvert --lavora 0 $PWD/MacChrome/prove/dritto.mov $PWD/a.mp4 1 2>/dev/null | head -20 | sed 's/^/DIAG riga /'
+          defaults delete ArnoConvert metodo4 || true
+          for g in 0gira 0blocca 0cade; do t=$(date +%s); r=$(ARNO_FINTO=$g ARNO_ATTESA=6 ./ArnoConvert --converti $PWD/MacChrome/prove/colori.mov $PWD/g.mp4 2>/dev/null); echo "DIAG finto $g $(( $(date +%s) - t )) s: $r"; defaults delete ArnoConvert metodo4 || true; done

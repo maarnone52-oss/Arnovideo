@@ -118,9 +118,9 @@ struct Quadro { var y = [Double](), b = [Double](), r = [Double]()
     return (resto(b) + resto(r)).squareRoot() } }
 let LATO = 64
 func quadro(_ c: CGImage, _ t: CGAffineTransform) -> Quadro? {
-  let n = LATO; var p = [UInt8](repeating: 0, count: n * n * 4)
-  guard let cs = CGColorSpace(name: CGColorSpace.sRGB), let x = CGContext(data: &p, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n * 4, space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
-  x.interpolationQuality = .high; x.draw(c, in: CGRect(x: 0, y: 0, width: n, height: n))
+  let n = LATO, p = UnsafeMutablePointer<UInt8>.allocate(capacity: n * n * 4); p.initialize(repeating: 0, count: n * n * 4); defer { p.deallocate() }
+  guard let cs = CGColorSpace(name: CGColorSpace.sRGB), let x = CGContext(data: p, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n * 4, space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+  x.interpolationQuality = .high; x.draw(c, in: CGRect(x: 0, y: 0, width: n, height: n)); x.flush()
   var q = Quadro(); q.y = [Double](repeating: 0, count: n * n); q.b = q.y; q.r = q.y
   func seg(_ v: CGFloat) -> Int { abs(v) < 0.1 ? 0 : v > 0 ? 1 : -1 }
   let ta = seg(t.a), tb = seg(t.b), tc = seg(t.c), td = seg(t.d), giro = ta * td - tb * tc != 0
@@ -143,7 +143,8 @@ func scarto(_ o: Quadro, _ u: Quadro) -> (Double, Double) { var d = 0.0, c = 0.0
 // ok, quanto è lontano (più basso è meglio), testo
 func giudica(_ src: AVAsset, _ dst: URL, _ tempi: [Double]) -> (Bool, Double, String) {
   let d = AVURLAsset(url: dst); var male = 0, visti = 0, testo = "", peggio = 0.0
-  for t in tempi {
+  for t in tempi.prefix(4) {   // al massimo quattro momenti, qualunque cosa succeda
+    guard t.isFinite, t >= 0 else { continue }
     // se i due modi di leggere l'originale non vanno d'accordo, fa fede quello che ha più colore
     let o1 = diretta(src, t); racconta("V", sempre: true); let o2 = generata(src, t); racconta("V", sempre: true)
     guard let o = [o1, o2].compactMap({ $0 }).max(by: { $0.ricchezza < $1.ricchezza }) else { continue }
@@ -158,7 +159,7 @@ func giudica(_ src: AVAsset, _ dst: URL, _ tempi: [Double]) -> (Bool, Double, St
 // ---------- il figlio: un solo metodo, un solo file ----------
 func lavora(_ m: Int, _ src: URL, _ dst: URL, _ limite: Double?) -> Never {
   do {
-    if let g = ProcessInfo.processInfo.environment["ARNO_FINTO"] { if g == "\(m)blocca" { sleep(600) }; if g == "\(m)cade" { abort() } }   // solo per le prove
+    if let g = ProcessInfo.processInfo.environment["ARNO_FINTO"] { if g == "\(m)blocca" { sleep(600) }; if g == "\(m)cade" { abort() }; if g == "\(m)gira" { racconta("C", sempre: true); while true { racconta("V", sempre: true); usleep(50000) } } }   // solo per le prove
     let j = Lavoro(src, dst), asset = AVURLAsset(url: src, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
     guard let vt = asset.tracks(withMediaType: .video).first else { throw Guasto("nel file non c'è il video") }
     racconta("D \(asset.duration.seconds)", sempre: true)
@@ -172,10 +173,10 @@ struct Esito { var ok = false, punti = 99.0, testo = "", fatto = false }
 func figlio(_ j: Lavoro, _ m: Int, _ dst: URL, _ limite: Double?) -> Esito {
   let p = Process(), tubo = Pipe(); p.executableURL = URL(fileURLWithPath: Bundle.main.executablePath ?? CommandLine.arguments[0])
   p.arguments = ["--lavora", "\(m)", j.src.path, dst.path, "\(limite ?? 0)"]; p.standardOutput = tubo; p.standardError = FileHandle.nullDevice
-  var e = Esito(), resto = "", vivo = ProcessInfo.processInfo.systemUptime; let chiave = NSLock(), chiuso = DispatchSemaphore(value: 0)
+  var controllo = 0.0, e = Esito(), resto = "", vivo = ProcessInfo.processInfo.systemUptime; let chiave = NSLock(), chiuso = DispatchSemaphore(value: 0)
   func riga(_ l: String) { vivo = ProcessInfo.processInfo.systemUptime; let v = l.dropFirst(2)
     switch l.prefix(1) { case "P": if limite == nil, let x = Double(v) { con { j.p = x } }
-      case "C": con { j.fase = "controllo i colori" }
+      case "C": controllo = vivo; con { j.fase = "controllo i colori" }
       case "G": let q = v.split(separator: " ", maxSplits: 2).map(String.init); if q.count == 3 { e.ok = q[0] == "1"; e.punti = Double(q[1]) ?? 99; e.testo = q[2]; e.fatto = true }
       case "E": e.testo = "[" + v + "]"
       default: break } }
@@ -184,7 +185,7 @@ func figlio(_ j: Lavoro, _ m: Int, _ dst: URL, _ limite: Double?) -> Esito {
   con { j.fase = limite != nil ? "provo il metodo \(m + 1)" : "" ; if limite == nil { j.p = 0 } }
   do { try p.run() } catch { e.testo = "[non parte]"; return e }
   var fermo = false; let attesa = ProcessInfo.processInfo.environment["ARNO_ATTESA"].flatMap(Double.init) ?? 60
-  while p.isRunning { usleep(200_000); chiave.lock(); let z = ProcessInfo.processInfo.systemUptime - vivo; chiave.unlock()
+  while p.isRunning { usleep(200_000); chiave.lock(); let ora = ProcessInfo.processInfo.systemUptime, z = max(ora - vivo, controllo > 0 ? (ora - controllo) / 1.5 : 0); chiave.unlock()
     if con({ j.annulla }) { kill(p.processIdentifier, SIGKILL); break }; if z > attesa { fermo = true; kill(p.processIdentifier, SIGKILL); break } }
   p.waitUntilExit(); _ = chiuso.wait(timeout: .now() + 2); chiave.lock(); defer { chiave.unlock() }
   if fermo { e.fatto = false; e.ok = false; e.testo = "[fermo]" } else if !e.fatto && e.testo.isEmpty { e.testo = "[caduto \(p.terminationStatus)]" }
