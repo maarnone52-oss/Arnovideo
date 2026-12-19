@@ -1,6 +1,6 @@
 // ARNOVIDEO: tiene la pagina sul dispositivo per usarla anche senza internet.
 // Cambiare VERSIONE a ogni aggiornamento della pagina.
-const VERSIONE = 'arnovideo-1.49.21';
+const VERSIONE = 'arnovideo-2.23.1';
 const FILE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -12,7 +12,7 @@ self.addEventListener('activate', e => {
 });
 // Prima prova la rete (così gli aggiornamenti arrivano), se manca usa la copia salvata.
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
   e.respondWith(
     // "no-cache": chiede sempre al sito se c'è una versione nuova (GitHub tiene in memoria le pagine per 10 minuti)
     fetch(new Request(e.request.url, { cache: 'no-cache', credentials: 'same-origin' })).then(r => {
