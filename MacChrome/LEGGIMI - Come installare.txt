@@ -1,21 +1,20 @@
-ARNOCUT Prova 2.19.0 - come installarla
-======================================
-
-È la versione di PROVA di ARNOCUT, con tutte le novità fatte per iPad
-(traccia sopra, Mix, Effetti, Titoli...). Non sostituisce ARNOCUT 1.49.21:
-le due app restano installate una accanto all'altra.
+ARNOCUT per Mac - come installarla
+==================================
 
 Serve Google Chrome (su Catalina l'ultima versione possibile è la 128).
 
-1. Trascina "ARNOCUT Prova" sulla cartella Applicazioni.
-2. La prima volta: clic destro (o ctrl+clic) sull'app > Apri > Apri.
+1. Trascina "ARNOCUT" sulla cartella Applicazioni.
+   Se c'è già la vecchia ArnoCut 1.49.21, il Mac chiede che cosa fare:
+   scegli "Mantieni entrambi" se vuoi ancora aprire i progetti fatti lì.
+2. La prima volta il Mac avvisa che l'app non è verificata:
+   - macOS recenti: chiudi l'avviso, poi Impostazioni di Sistema >
+     Privacy e sicurezza > in basso "Apri comunque".
+   - Catalina e simili: clic destro sull'app > Apri > Apri.
    Le volte successive basta il doppio clic.
 
-I video HEVC dell'iPhone (.mov), che Chrome su Catalina non mostra, vengono
-convertiti in MP4 dal Mac stesso quando li carichi. Niente esce dal computer.
-
+L'app si aggiorna da sola: apre sempre l'ultima versione definitiva.
 La prima volta serve internet; dopo si apre anche senza.
-L'app si aggiorna da sola: apre sempre l'ultima versione di prova.
-I progetti dell'app 1.49.21 non compaiono qui.
+I video .mov che Chrome non sa mostrare vengono convertiti dal Mac stesso:
+niente esce dal computer.
 
 (c) 2026 Maurizio Arnone

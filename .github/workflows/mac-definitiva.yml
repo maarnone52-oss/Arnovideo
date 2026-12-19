@@ -1,0 +1,41 @@
+# ARNOCUT per Mac: app che apre la pagina definitiva in Chrome. Firma locale ("ad hoc"), nessun contatto con Apple.
+name: App Mac definitiva
+on:
+  push:
+    branches: [mac-definitiva]
+permissions:
+  contents: write
+jobs:
+  app:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Costruisci
+        run: |
+          set -e
+          APP="ARNOCUT.app"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          cp MacChrome/Info.plist "$APP/Contents/Info.plist"; cp MacChrome/arnovideo.sh "$APP/Contents/MacOS/ArnoCut"
+          swiftc -O -target x86_64-apple-macos10.15 MacChrome/ArnoConvert.swift -o cx; swiftc -O -target arm64-apple-macos11.0 MacChrome/ArnoConvert.swift -o ca
+          lipo -create cx ca -output "$APP/Contents/MacOS/ArnoConvert"; lipo -info "$APP/Contents/MacOS/ArnoConvert"
+          codesign --force --sign - "$APP/Contents/MacOS/ArnoConvert"; chmod +x "$APP/Contents/MacOS/ArnoCut"; bash -n "$APP/Contents/MacOS/ArnoCut"; printf 'APPL????' > "$APP/Contents/PkgInfo"
+          I=AppIcon.iconset; mkdir -p $I; S=Mac/Assets.xcassets/AppIcon.appiconset
+          for n in 16 32 128 256 512; do cp $S/mac-$n@1x.png $I/icon_${n}x${n}.png; cp $S/mac-$n@2x.png $I/icon_${n}x${n}@2x.png; done
+          iconutil -c icns $I -o "$APP/Contents/Resources/AppIcon.icns"; plutil -lint "$APP/Contents/Info.plist"
+          codesign --force --deep --sign - "$APP"; codesign --verify --verbose "$APP"
+          mkdir dmg; cp -R "$APP" dmg/; ln -s /Applications dmg/Applicazioni; cp "MacChrome/LEGGIMI - Come installare.txt" dmg/
+          hdiutil create -volname ARNOCUT -srcfolder dmg -fs HFS+ -ov -format UDZO ARNOCUT-2.23.1-Mac.dmg
+      - name: Prova come farebbe l'utente
+        run: |
+          set -e
+          hdiutil verify ARNOCUT-2.23.1-Mac.dmg; hdiutil attach ARNOCUT-2.23.1-Mac.dmg; ls -l /Volumes/ARNOCUT; cp -R /Volumes/ARNOCUT/ARNOCUT.app /Applications/; codesign --verify /Applications/ARNOCUT.app
+          open /Applications/ARNOCUT.app; sleep 25; ps ax -o command | grep -- "--app=https://maarnone52-oss.github.io/Arnovideo/?mac=1" | grep -v grep | head -1 | cut -c1-200 | grep . 
+          O="Origin: https://maarnone52-oss.github.io"; U=http://127.0.0.1:47821; r=$(curl -s -X POST -H "$O" $U/ciao); echo "CIAO $r"; case "$r" in *'"v":4'*) ;; *) exit 1;; esac
+          id=$(curl -s -X POST -H "$O" --data-binary @MacChrome/prove/colori.mov "$U/carica?ext=mov" | plutil -extract id raw -o - -)
+          for i in $(seq 90); do r=$(curl -s -X POST -H "$O" "$U/stato?id=$id"); case "$r" in *fatto*|*errore*) break;; esac; sleep 1; done; echo "CONVERSIONE $r"; case "$r" in *fatto*) ;; *) exit 1;; esac
+      - name: Pubblica
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          T=arnocut-mac-2.23.1
+          gh release view $T >/dev/null 2>&1 || gh release create $T --target mac-definitiva --title "ARNOCUT per Mac (apre la pagina definitiva)" --notes "Serve Google Chrome. Trascina ARNOCUT in Applicazioni. La prima volta: Impostazioni di Sistema > Privacy e sicurezza > Apri comunque. Si aggiorna da sola."
+          gh release upload $T ARNOCUT-2.23.1-Mac.dmg --clobber
