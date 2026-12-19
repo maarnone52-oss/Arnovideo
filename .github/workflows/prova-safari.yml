@@ -1,0 +1,22 @@
+name: Prova esportazione in Safari
+on:
+  push:
+    branches: [prova-safari]
+permissions:
+  contents: read
+jobs:
+  prova:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cd prova; python3 -u server.py > ../log.txt 2>&1 &
+          sleep 2; U=http://localhost:8123/index.html
+          att(){ for i in $(seq $2); do grep -q "LOG $1 FINITO" log.txt && return; sleep 1; done; echo "SCADUTO $1"; }
+          "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --user-data-dir=/tmp/c --no-first-run --autoplay-policy=no-user-gesture-required "$U?mac=1&n=chrome" >/dev/null 2>&1 & sleep 1; att chrome 170
+          open -a Safari "$U?mac=1&n=safari" ; att safari 170
+          D=$(xcrun simctl list devices available | grep -E "iPhone 1[5-7]" | head -1 | grep -oE "[0-9A-F-]{36}"); xcrun simctl list devices available | grep "$D"; xcrun simctl list runtimes | tail -5
+          xcrun simctl boot $D; xcrun simctl bootstatus $D -b >/dev/null; sleep 15; xcrun simctl openurl $D "$U?n=iphone"; att iphone 240; xcrun simctl io $D screenshot s.png >/dev/null 2>&1 || true
+          echo "=== LOG"; cat log.txt; swift prova/guarda.swift prova/out_*.mp4 || true
+          for f in prova/out_*.mp4; do echo "B64INIZIO $(basename $f)"; base64 -i $f | fold -w 4000; echo "B64FINE"; done
