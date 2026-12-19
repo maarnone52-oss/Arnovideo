@@ -4593,8 +4593,8 @@ const xpt=(function(){if(!PAG||!snd||!film)return null;const TS=120000,U=s=>1e-6
   // dove comincia davvero il suono nei pacchetti: si cerca un segnale di prova messo in un punto noto
   async function onset(sr,ch,asc,fr){const ab=await decode(sr,ch,asc,fr),d=ab.getChannelData(0);let i=0;while(i<d.length&&Math.abs(d[i])<.2)i++;if(i>=d.length)return null;return i+Math.max(0,fr.length*1024-ab.length);}
   const AC=sr=>({codec:'mp4a.40.2',sampleRate:sr,numberOfChannels:2,bitrate:192000,aac:{format:'aac'}});
-  function aacEnc(sr){const fr=[];let asc=null,err=null,pos=0;const e=new AudioEncoder({output:(c,md)=>{const b=new Uint8Array(c.byteLength);c.copyTo(b);fr.push(unADTS(b));if(md&&md.decoderConfig&&md.decoderConfig.description)asc=buf2(md.decoderConfig.description);},error:x=>{err=x;}});e.configure(AC(sr));
-    return {fr,get asc(){return asc||ascOf(sr,2);},async put(ch){const L=ch[0].length;for(let i=0;i<L;i+=4096){if(err)throw err;const n=Math.min(4096,L-i),d=new Float32Array(n*2);d.set(ch[0].subarray(i,i+n),0);d.set(ch[1].subarray(i,i+n),n);const a=new AudioData({format:'f32-planar',sampleRate:sr,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round(pos/sr*1e6),data:d});e.encode(a);a.close();pos+=n;while(e.encodeQueueSize>24&&!err)await sleep(2);}},
+  function aacEnc(sr){const fr=[];let err=null,pos=0;const e=new AudioEncoder({output:c=>{const b=new Uint8Array(c.byteLength);c.copyTo(b);fr.push(unADTS(b));},error:x=>{err=x;}});e.configure(AC(sr));
+    return {fr,get asc(){return ascOf(sr,2);},async put(ch){const L=ch[0].length;for(let i=0;i<L;i+=4096){if(err)throw err;const n=Math.min(4096,L-i),d=new Float32Array(n*2);d.set(ch[0].subarray(i,i+n),0);d.set(ch[1].subarray(i,i+n),n);const a=new AudioData({format:'f32-planar',sampleRate:sr,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round(pos/sr*1e6),data:d});e.encode(a);a.close();pos+=n;while(e.encodeQueueSize>24&&!err)await sleep(2);}},
       async end(){await e.flush();try{e.close();}catch(x){}if(err)throw err;}};}
   const tone=(a,at,n,sr)=>{for(let i=0;i<n;i++)a[at+i]=.8*Math.sin(2*Math.PI*1000*i/sr);};
   async function audioFast(total,prog){const sr=48000,e=aacEnc(sr);for(let a=0;a<total;a+=20){stop();await e.put(await mixSeg(a,Math.min(20,total-a),sr));prog(Math.min(1,(a+20)/total));}await e.end();
@@ -4633,6 +4633,9 @@ const xpt=(function(){if(!PAG||!snd||!film)return null;const TS=120000,U=s=>1e-6
   /* ----- codificatore video */
   async function vCfg(w,h,fps,bitrate){if(typeof VideoEncoder==='undefined'||typeof VideoFrame==='undefined')return null;const r=Math.ceil(w/16)*Math.ceil(h/16)*fps,l=r<=245760?['28','2a']:r<=522240?['2a','33']:['33','34'];
     for(const p of ['6400','4d00','42e0'])for(const v of l){const c={codec:'avc1.'+p+v,width:w,height:h,bitrate,framerate:fps,latencyMode:'quality',avc:{format:'avc'}};try{if((await VideoEncoder.isConfigSupported(c)).supported)return c;}catch(e){}}return null;}
+  // Safari a volte non accetta il foglio di disegno: si passa dall'immagine, e se serve dai punti
+  let fm=0;async function frame(cv,x,o){for(;;)try{if(fm===0)return new VideoFrame(cv,o);if(fm===1){const b=await createImageBitmap(cv);try{return new VideoFrame(b,o);}finally{b.close();}}
+      const d=x.getImageData(0,0,cv.width,cv.height);return new VideoFrame(d.data,Object.assign({format:'RGBX',codedWidth:cv.width,codedHeight:cv.height},o));}catch(e){if(fm>1)throw e;console.log('ARNOCUT fotogramma, modo',fm,e);fm++;}}
   async function go(){const {w,h}=outSize(),fps=FPS,total=totalDur(),q=+$('quality').value,bps=Math.max(2e6,Math.round(q*1e6*(w*h)/(1920*1080)*(fps>30?1.5:1))),cfg=await vCfg(w,h,fps,bps);if(!cfg)return 'vecchio';
     const ms=[...new Set(items.filter(c=>c.type==='vid'&&!c.media.noAudio).map(c=>c.media))],mus=[...new Set(music.filter(m=>m.start<total).map(m=>m.media))];
     setStatus('Esporto · leggo i file…');await Promise.all(ms.map(m=>aacOf(m)));if(ms.some(m=>m._ai===undefined))return 'vecchio';audioInit();await Promise.all(mus.map(musOf));if(mus.some(m=>!m._mx))return 'vecchio';
@@ -4651,7 +4654,7 @@ const xpt=(function(){if(!PAG||!snd||!film)return null;const TS=120000,U=s=>1e-6
         const O=ovAct(T);for(const c of O)if(c.type==='vid')await (await getS(c,fitO)).at((c.tin||0)+Math.max(0,Math.min(T-c.start,c.dur-.5/fps)));
         if(O.length)drawOvl(x,T,w,h,c=>{if(c.type==='img')return {el:c.el,w:c.w,h:c.h};const s=src.get(c);return s&&{el:s.cv,w:s.cv.width,h:s.cv.height};});
         x.globalAlpha=1;x.globalCompositeOperation='source-over';drawTitles(x,T,w,h);
-        const f=new VideoFrame(cv,{timestamp:Math.round(n*1e6/fps),duration:Math.round(1e6/fps)});enc.encode(f,{keyFrame:n%Math.round(fps*2)===0});f.close();while(enc.encodeQueueSize>3&&!err)await sleep(1);
+        const f=await frame(cv,x,{timestamp:Math.round(n*1e6/fps),duration:Math.round(1e6/fps)});enc.encode(f,{keyFrame:n%Math.round(fps*2)===0});f.close();while(enc.encodeQueueSize>3&&!err)await sleep(1);
         for(const [c,s] of src){const e=ovl.includes(c)?ovEnd(c):S[items.indexOf(c)]+c.dur;if(T>e+.05){s.close();src.delete(c);}}
         // i byte già pronti si raccolgono in blocchi, così la memoria del telefono resta libera
         if(V.length-packed>fps*4){for(;packed<V.length-fps;packed++)V[packed].b=new Blob([V[packed].b]);}
@@ -4659,7 +4662,7 @@ const xpt=(function(){if(!PAG||!snd||!film)return null;const TS=120000,U=s=>1e-6
       pv=1;prog();await enc.flush();if(err)throw err;if(pA){setStatus('Esporto · finisco l’audio…');await pA;if(aErr)throw aErr;}
       if(!V.desc||V.length<N-2)throw new Error('codificatore video');
       const way=[...new Set([...items,...ovl].filter(c=>c.type==='vid').map(c=>c.media))],s=way.filter(m=>m._xw==='s').length;
-      const info={n:V.length,fps,ms:Math.round(performance.now()-T0),skip:A&&A.skip,audio:!suono?'nessuno':rapido?'diretto':'registrato',codec:cfg.codec,ways:way.map(m=>[m.name,m._xw,m._xd,m._xe||''])};window.__xInfo=info;console.log('ARNOCUT esportazione',JSON.stringify(info));
+      const info={n:V.length,fps,ms:Math.round(performance.now()-T0),skip:A&&A.skip,audio:!suono?'nessuno':rapido?'diretto':'registrato',codec:cfg.codec,foglio:fm,ways:way.map(m=>[m.name,m._xw,m._xd,m._xe||''])};window.__xInfo=info;console.log('ARNOCUT esportazione',JSON.stringify(info));
       return {blob:mp4(V,A,w,h,fps,total),w,h,nota:fps+' fotogrammi/s esatti'+(s?' · '+s+' file letti con il lettore':'')+(suono&&!rapido?' · audio registrato':'')};}
     finally{src.forEach(s=>s.close());try{enc.close();}catch(e){}if(pA&&!A)await Promise.race([pA,sleep(1500)]);}}
   return {go,packets,mixSeg};})();

@@ -13,11 +13,21 @@ jobs:
       - run: |
           python3 -u prova/server.py > log.txt 2>&1 &
           curl -s --retry 5 --retry-connrefused -o /dev/null http://localhost:8123/index.html || exit 1
-          sleep 2; U=http://localhost:8123/index.html
+          U=http://localhost:8123/index.html
           att(){ for i in $(seq $2); do grep -q "LOG $1 FINITO" log.txt && return; sleep 1; done; echo "SCADUTO $1"; }
-          "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --user-data-dir=/tmp/c --no-first-run --autoplay-policy=no-user-gesture-required "$U?mac=1&n=chrome" >/dev/null 2>&1 & sleep 1; att chrome 170
-          open -a Safari "$U?mac=1&n=safari" ; att safari 170
-          D=$(xcrun simctl list devices available | grep -E "iPhone 1[5-7]" | head -1 | grep -oE "[0-9A-F-]{36}"); xcrun simctl list devices available | grep "$D"; xcrun simctl list runtimes | tail -5
-          xcrun simctl boot $D; xcrun simctl bootstatus $D -b >/dev/null; sleep 15; xcrun simctl openurl $D "$U?n=iphone"; att iphone 240; xcrun simctl io $D screenshot s.png >/dev/null 2>&1 || true
+          open -a Safari "$U?mac=1&n=safari" ; att safari 120
+          osascript -e 'quit app "Safari"' || true
+          xcrun simctl list runtimes | grep iOS
+          mkdir -p V.app; xcrun -sdk iphonesimulator swiftc -parse-as-library -target arm64-apple-ios17.0-simulator prova/Vetro.swift -o V.app/V
+          cat > V.app/Info.plist <<'P'
+          <?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>prova.vetro</string><key>CFBundleExecutable</key><string>V</string><key>CFBundleName</key><string>V</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1</string><key>LSRequiresIPhoneOS</key><true/><key>UILaunchScreen</key><dict/><key>NSAppTransportSecurity</key><dict><key>NSAllowsArbitraryLoads</key><true/></dict></dict></plist>
+          P
+          codesign -s - -f V.app
+          for v in $(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices'];r=sorted(k for k in d if 'iOS' in k and any('iPhone' in x['name'] for x in d[k]))
+          for k in ([r[0],r[-1]] if len(r)>1 else r):print(k.split('iOS-')[1]+'@'+[x['udid'] for x in d[k] if 'iPhone' in x['name']][0])"); do
+            D=${v#*@}; N=iphone${v%@*}; xcrun simctl boot $D; xcrun simctl bootstatus $D -b >/dev/null; xcrun simctl install $D V.app
+            SIMCTL_CHILD_PAGINA="$U?n=$N" xcrun simctl launch $D prova.vetro; att $N 150; xcrun simctl shutdown $D; done
           echo "=== LOG"; cat log.txt; swift prova/guarda.swift prova/out_*.mp4 || true
           for f in prova/out_*.mp4; do echo "B64INIZIO $(basename $f)"; base64 -i $f | fold -w 4000; echo "B64FINE"; done
