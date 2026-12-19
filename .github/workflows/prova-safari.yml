@@ -11,7 +11,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          cd prova; python3 -u server.py > ../log.txt 2>&1 &
+          python3 -u prova/server.py > log.txt 2>&1 &
+          curl -s --retry 5 --retry-connrefused -o /dev/null http://localhost:8123/index.html || exit 1
           sleep 2; U=http://localhost:8123/index.html
           att(){ for i in $(seq $2); do grep -q "LOG $1 FINITO" log.txt && return; sleep 1; done; echo "SCADUTO $1"; }
           "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --user-data-dir=/tmp/c --no-first-run --autoplay-policy=no-user-gesture-required "$U?mac=1&n=chrome" >/dev/null 2>&1 & sleep 1; att chrome 170
