@@ -131,6 +131,10 @@ button{font:inherit;color:var(--text);cursor:pointer}
 
 @media (pointer:coarse){:is(.tclip,.oclip) .opt{width:28px!important;height:28px!important;margin:-14px 0 0 -14px!important}:is(.tclip,.oclip) .opt::after,:is(.tclip,.oclip).sel .opt::after{left:8px!important;top:8px!important;width:12px!important;height:12px!important}}
 .tclip.stretta .vpt,html.mixm .tclip .vpt,.oclip.stretta .opt{display:none!important}
+.tclip .txf.on{padding-bottom:21px!important;line-height:1;text-shadow:0 1px 2px #000}
+@media (pointer:coarse){.tclip .txz b,.tclip>.txzo,.tclip>.txzi{top:calc(50% - 8px)!important}}
+.tclip .txf.on{color:transparent!important;text-shadow:none!important}
+.tclip .txz b[data-z=roll]{font-variant-numeric:tabular-nums}.tclip>.txzo[hidden],.tclip>.txzi[hidden]{display:none!important}.tclip.xfn .txz b[data-z=roll]{left:20px!important;padding:0 6px!important;transform:none!important;font-variant-numeric:tabular-nums}
 .tclip .txz{position:absolute;left:0;top:0;bottom:0;z-index:12;pointer-events:none;box-sizing:border-box;border-left:3px solid transparent;border-right:3px solid transparent;border-radius:5px 0 0 5px}
 .tclip .txz.lmax{border-left-color:#ff3b30}.tclip .txz.rmax{border-right-color:#ff3b30}
 .tclip .txz b{position:absolute;top:calc(50% - 21px);height:18px;min-width:20px;padding:0 3px;display:none;align-items:center;justify-content:center;font:700 10px -apple-system,Helvetica,sans-serif;color:#fff;background:rgba(45,10,40,.88);border:1px solid #ff6bd6;border-radius:9px;pointer-events:auto;cursor:ew-resize;touch-action:none;box-sizing:border-box;white-space:nowrap}
@@ -1787,7 +1791,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.62.0';
+const VERSION='2.63.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -4419,11 +4423,11 @@ const cutWin={el:$('cutWin'),open:false};
 const TRIM_MIN=0.2;
 function zoneUpd(el,i){const c=items[i],L=layout[i];let z=el.querySelector('.txz');if(i<1||!c||!(L&&L.o>0)){if(z)z.remove();el.querySelectorAll(':scope>.txzi').forEach(b=>b.remove());const pv=el.previousElementSibling;if(pv)pv.querySelectorAll(':scope>.txzo').forEach(b=>b.remove());return;}
   if(!z){z=document.createElement('div');z.className='txz';z.innerHTML='<b data-z="out" title="Taglia la fine della clip che esce: la dissolvenza resta uguale">◂▎</b><b data-z="roll" title="Sposta la dissolvenza (la clip che esce si allunga, quella che entra si accorcia o il contrario)">◂▸</b><b data-z="in" title="Taglia l’inizio della clip che entra: la dissolvenza resta uguale">▎▸</b><i class="txr" title="Trascina: allunga o accorcia la dissolvenza dalla coda della clip che esce"></i>';el.appendChild(z);}
-  const P=items[i-1];z.style.width=L.o+'px';
+  const P=items[i-1];z.style.width=L.o+'px';z.classList.toggle('w1',L.o>=22);z.classList.toggle('w3',L.o>=110);el.classList.toggle('xfn',L.o<110);{const rb=z.querySelector('[data-z=roll]'),d0=fmtT(c.xf).replace(/^0:/,''),t=L.o<110?d0:'◂ '+trTag(c)+' '+d0+' ▸';if(rb.textContent!==t)rb.textContent=t;}
   // dissolvenza stretta: le due icone di taglio escono dalla zona, sopra la parte visibile delle due clip
   {const pv=el.previousElementSibling,n=L.o<110,mk=(host,cls,zz,t,ti)=>{let b=host&&host.querySelector(':scope>.'+cls);if(!n||!host){if(b)b.remove();return;}if(!b){b=document.createElement('b');b.className=cls;b.dataset.z=zz;b.textContent=t;b.title=ti;host.appendChild(b);}b.dataset.c=c.id;return b;};
    const bo=mk(pv,'txzo','out','◂▎','Taglia la fine di questa clip sotto la dissolvenza: la dissolvenza resta uguale'),bi=mk(el,'txzi','in','▎▸','Taglia l’inizio di questa clip sotto la dissolvenza: la dissolvenza resta uguale');
-   if(bo)bo.style.right=(L.o+6)+'px';if(bi)bi.style.left=(L.o+6)+'px';}z.classList.toggle('w1',L.o>=22);z.classList.toggle('w3',L.o>=110);
+   if(bo){bo.style.right=(L.o+6)+'px';bo.hidden=pv.offsetWidth<L.o+6+bo.offsetWidth+18;}if(bi){const rb=z.querySelector('[data-z=roll]'),x=Math.max(L.o+6,rb.offsetLeft+rb.offsetWidth+8);bi.style.left=x+'px';bi.hidden=el.offsetWidth<x+bi.offsetWidth+18;}}
   z.classList.toggle('lmax',c.type==='vid'&&(c.tin||0)<=1e-3);z.classList.toggle('rmax',P.type==='vid'&&(P.tin||0)+P.dur*spd(P)>=P.media.dur-1/FPS);}
 function relayout(){   // aggiorna larghezze e tempi senza ricostruire la timeline (il dito resta sulla maniglia)
   const total=computeLayout();$('trackIn').style.width=Math.max(Math.max(total,tToX(totalDur()))+40,$('track').clientWidth)+'px';nero();
