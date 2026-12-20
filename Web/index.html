@@ -1454,7 +1454,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.32.1';
+const VERSION='2.32.2';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -2658,7 +2658,7 @@ function renderOvl(){const vl=$('vlane');if(!vl)return;const N=ovN();if(N!==ovSh
 // linea della trasparenza: vicino ai bordi i punti restano un po' all'interno, così si prendono senza toccare le maniglie di taglio
 function ovEnvMap(c,w){const a=Math.min(52,w/4),b=Math.min(96,w/2),k=w/c.dur,H=trH.O-4,T=7,U=H-6;return {x:t=>{const x=t*k;return x<b?a+x*(b-a)/b:x;},t:x=>Math.max(0,x<b?(x-a)*b/(b-a):x)/k,y:v=>U-(U-T)*v,v:y=>Math.max(0,Math.min(1,(U-y)/(U-T)))};}
 // posizioni, rampe delle dissolvenze e incroci, senza ricostruire i riquadri (il dito resta sulla maniglia)
-function layOvl(){document.querySelectorAll('#vlane .oclip').forEach(d=>{const c=ovl.find(x=>x.id===+d.dataset.oid);if(!c)return;const xa=tToXe(c.start),xb=tToXe(ovEnd(c)),q=k=>d.querySelector(k),p=ovPrev(c),n=ovNext(c),x=ovXf(c);d.style.left=xa+'px';d.style.width=Math.max(24,xb-xa)+'px';d.style.top=ovTop(tkOf(c))+'px';
+function layOvl(){document.querySelectorAll('#vlane .ovr').forEach(d=>{d.style.top=ovTop(+d.dataset.k)+'px';});document.querySelectorAll('#vlane .oclip').forEach(d=>{const c=ovl.find(x=>x.id===+d.dataset.oid);if(!c)return;const xa=tToXe(c.start),xb=tToXe(ovEnd(c)),q=k=>d.querySelector(k),p=ovPrev(c),n=ovNext(c),x=ovXf(c);d.style.left=xa+'px';d.style.width=Math.max(24,xb-xa)+'px';d.style.top=ovTop(tkOf(c))+'px';
     const W=t=>(t*(xb-xa)/c.dur)+'px',w=Math.max(24,xb-xa)-4,m=ovEnvMap(c,w),H=trH.O-4,[ra,rb]=ovR(c),A=[m.x(ra),m.y(c.op)],B=[w-m.x(rb),m.y(c.op2)];if(B[0]<A[0])A[0]=B[0]=(A[0]+B[0])/2;
     const L='M0 '+(ra>0?H:A[1])+'L'+A.join(' ')+'L'+B.join(' ')+'L'+w+' '+(rb>0?H:B[1]);q('.sh').setAttribute('d',L+'L'+w+' 0L0 0Z');q('.k').setAttribute('d',L);q('.ln').setAttribute('d',L);d.classList.toggle('stretta',w<60);
     d.querySelectorAll('.opt').forEach((e,i)=>{const P=i?B:A;e.style.left=P[0]+'px';e.style.top=P[1]+'px';});
@@ -4922,9 +4922,10 @@ function wheelDraw(c,raw,pos,col,flash){const x=c.getContext('2d');const d=Math.
   const E=()=>Math.abs(raw)<=NT()?0:raw-Math.sign(raw)*NT();
   const paint=()=>wheelDraw(c,raw,e/MAX,e?'#ffb21e':'#46ff7a',flash);
   window.arnoAlt=()=>apply();
-  function apply(){const V=116+e,A=106-e;const O0=Math.round(V*44/116*10)/10,N=ovShown;trH.L=Math.round((V-O0)*10)/10;trH.O=Math.round(O0*[1,.9,.78,.7][N-1]*10)/10;let Ot=N*trH.O+(N-1)*3;trH.X=Math.round((Ot-O0)*10)/10;trH.A=Math.round(A*38/106*10)/10;trH.M=Math.round((A-trH.A)/2*10)/10;
+  // con più tracce sopra l'altezza totale cresce una volta sola (X); la rotella divide sempre lo stesso spazio fra video e audio
+  function apply(){const N=ovShown,h=44*[1,.9,.78,.7][N-1],g=(N-1)*3,X=N*h+g-44,V=116+X+e-g,A=106-e;trH.O=Math.round(V*h/(N*h+72)*10)/10;let Ot=Math.round((N*trH.O+g)*10)/10;trH.L=Math.round((V+g-Ot)*10)/10;trH.X=Math.round(X*10)/10;trH.A=Math.round(A*38/106*10)/10;trH.M=Math.round((A-trH.A)/2*10)/10;
     if(root.classList.contains('mixm')){const m2=music.some(m=>m.tr);trH.O=Ot=-4;trH.X=0;trH.L=26;trH.A=m2?64:88;trH.M=m2?68:116;root.classList.toggle('mx1',!m2);}   // pagina Mix: tutto lo spazio alle forme d'onda
-    root.style.setProperty('--hOt',Ot+'px');for(const k of ['O','L','A','M','X'])root.style.setProperty('--h'+k,trH[k]+'px');root.classList.toggle('lowV',trH.L<52);root.classList.toggle('lowA',trH.M<22);
+    root.style.setProperty('--hOt',Ot+'px');for(const k of ['O','L','A','M','X'])root.style.setProperty('--h'+k,trH[k]+'px');root.classList.toggle('lowV',trH.L<52);root.classList.toggle('lowA',trH.M<22);layOvl();
     box.setAttribute('aria-valuenow',Math.round(e/MAX*100));box.setAttribute('aria-valuemin',-100);box.setAttribute('aria-valuemax',100);paintAudio();paint();}
   function move(d){const o=e;raw=Math.max(-MAX-NT(),Math.min(MAX+NT(),raw+d));
     if(Math.sign(o)&&Math.sign(E())===-Math.sign(o))raw=0;   // un giro veloce non salta lo scatto
