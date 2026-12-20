@@ -1134,7 +1134,7 @@ html.nx.mac.pag.fxm #fxBody .dr,html.nx.mac.pag.fxm #fxBody .cu{gap:4px;padding:
 html.mac #fxEl .l::-webkit-scrollbar,html.mac #fxBody::-webkit-scrollbar{width:13px}html.mac #fxEl .l::-webkit-scrollbar-thumb,html.mac #fxBody::-webkit-scrollbar-thumb{background:#7a818c;border-radius:7px;border:2px solid #1b1e23}html.mac #fxEl .l::-webkit-scrollbar-thumb:hover,html.mac #fxBody::-webkit-scrollbar-thumb:hover{background:#b4bac4}
 html.nx.mac.pag.fxm.wide.fxby #fxTop .btn{flex:1 1 auto!important}
 #fxSp{position:absolute;width:0;height:0;pointer-events:none}#fxSp::before{content:"";position:absolute;left:-9px;top:-9px;width:14px;height:14px;border-radius:50%;border:2px solid #fff;background:var(--lc);box-shadow:0 0 0 1.5px rgba(0,0,0,.7)}#fxSp::after{content:"";position:absolute;left:10px;top:-1.5px;width:24px;height:3px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.6);clip-path:polygon(0 0,100% 50%,0 100%)}#fxSp[hidden]{display:none}
-#fxMm{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none;opacity:.88}#fxMm[hidden]{display:none}#fxMm i{display:flex;padding:7px;border-radius:50%;background:rgba(14,16,19,.62);box-shadow:0 0 0 2px currentColor;animation:fxmm .22s ease-out}#fxMm b{font:700 11px/15px system-ui,sans-serif;padding:0 7px;border-radius:7px;background:rgba(14,16,19,.7)}#fxMm.rot{color:#ffc44d}#fxMm.mv{color:#6db5ff}@keyframes fxmm{from{transform:scale(1.5);opacity:.2}}
+#fxMm{position:absolute;transform:translate(-50%,-50%);pointer-events:none}#fxMm div{display:flex;flex-direction:column;align-items:center;gap:2px;animation:fxmo 4s linear forwards}@keyframes fxmo{0%,75%{opacity:.9}100%{opacity:0}}#fxMm[hidden]{display:none}#fxMm i{display:flex;padding:7px;border-radius:50%;background:rgba(14,16,19,.62);box-shadow:0 0 0 2px currentColor;animation:fxmm .22s ease-out}#fxMm b{font:700 11px/15px system-ui,sans-serif;padding:0 7px;border-radius:7px;background:rgba(14,16,19,.7)}#fxMm.rot{color:#ffc44d}#fxMm.mv{color:#6db5ff}@keyframes fxmm{from{transform:scale(1.5);opacity:.2}}
 </style>
 </head>
 <body>
@@ -1451,7 +1451,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.31.0';
+const VERSION='2.31.1';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -5276,11 +5276,11 @@ if(PAG&&ovE)(function(){const root=document.documentElement,on=()=>root.classLis
   M.addEventListener('pointerdown',e=>{if(e.isPrimary)Q.clear();if(!clip||Q.size>1||exporting)return;e.preventDefault();Q.set(e.pointerId,[e.clientX,e.clientY]);try{M.setPointerCapture(e.pointerId);}catch(_){}const mv=m0&&m0.mv;m0=base();m0.mv=mv;if(MG&&e.pointerType==='mouse')m0.a=e.button===2||e.shiftKey||e.ctrlKey?'mv':onLight(e)?'lu':mm;});
   /* Mac: un clic sull'immagine alterna «gira» e «sposta»; il simbolo al centro dell'immagine e il puntatore dicono che cosa fa il trascinamento.
      La rotella cambia sempre la dimensione, il cerchietto della luce si trascina da sé, Maiuscole o tasto destro spostano comunque */
-  let mm='rot',mK='';const IC={rot:'<path d="M20.5 8.5A9 9 0 0 0 5 6.6M5 2.5v4.4h4.4M3.5 15.5A9 9 0 0 0 19 17.4M19 21.5v-4.4h-4.4"/>',mv:'<path d="M12 2.5v19M2.5 12h19M9 5.5l3-3 3 3M9 18.5l3 3 3-3M5.5 9l-3 3 3 3M18.5 9l3 3-3 3"/>'},
+  let mm='rot',mK='',mI='';const IC={rot:'<path d="M20.5 8.5A9 9 0 0 0 5 6.6M5 2.5v4.4h4.4M3.5 15.5A9 9 0 0 0 19 17.4M19 21.5v-4.4h-4.4"/>',mv:'<path d="M12 2.5v19M2.5 12h19M9 5.5l3-3 3 3M9 18.5l3 3 3-3M5.5 9l-3 3 3 3M18.5 9l3 3-3 3"/>'},
     svg=(k,c,w,z)=>'<svg xmlns="http://www.w3.org/2000/svg" width="'+z+'" height="'+z+'" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round">'+(w?'<g stroke="#000" stroke-width="'+w+'">'+IC[k]+'</g>':'')+'<g stroke="'+c+'" stroke-width="2">'+IC[k]+'</g></svg>',
     CU={rot:'url("data:image/svg+xml,'+encodeURIComponent(svg('rot','#fff',4.5,26))+'") 13 13,grab',mv:'url("data:image/svg+xml,'+encodeURIComponent(svg('mv','#fff',4.5,26))+'") 13 13,move'};
-  const MS=document.createElement('div');MS.id='fxMm';MS.hidden=true;if(MG)M.appendChild(MS);
-  function msUI(){if(!MG)return;const o=!!clip&&!playing&&!exporting,x=o?Math.max(5,Math.min(95,clip.px+val('x'))):0,y=o?Math.max(8,Math.min(92,clip.py+val('y'))):0,k=o?mm+x.toFixed(1)+','+y.toFixed(1):'';if(k===mK)return;const ch=!mK.startsWith(mm);mK=k;MS.hidden=!o;if(!o)return;MS.style.left=x+'%';MS.style.top=y+'%';if(ch||!MS.firstChild){MS.className=mm;MS.innerHTML='<i>'+svg(mm,'currentColor',0,30)+'</i><b>'+(mm==='rot'?'Gira':'Sposta')+'</b>';}}
+  const MS=document.createElement('div');MS.id='fxMm';MS.hidden=true;if(MG){M.appendChild(MS);MS.addEventListener('animationend',e=>{if(e.animationName==='fxmo')MS.innerHTML='';});window.addEventListener('arnofx',()=>{mI=mK='';});}
+  function msUI(){if(!MG)return;const o=!!clip&&!playing&&!exporting,x=o?Math.max(5,Math.min(95,clip.px+val('x'))):0,y=o?Math.max(8,Math.min(92,clip.py+val('y'))):0,k=o?mm+x.toFixed(1)+','+y.toFixed(1):'';if(k===mK)return;mK=k;MS.hidden=!clip;MS.style.visibility=o?'':'hidden';if(!o)return;MS.style.left=x+'%';MS.style.top=y+'%';const id=mm+clip.id;if(id!==mI){mI=id;MS.className=mm;MS.innerHTML='<div><i>'+svg(mm,'currentColor',0,30)+'</i><b>'+(mm==='rot'?'Gira':'Sposta')+'</b></div>';}}   // il contenuto nuovo fa ripartire la dissolvenza: 3 s visibile, 1 s per svanire
   const onLight=e=>{if(LS.hidden)return false;const r=M.getBoundingClientRect();return Math.hypot(e.clientX-r.left-(50+val('spx'))/100*r.width,e.clientY-r.top-(50+val('spy'))/100*r.height)<20;};
   if(MG){M.addEventListener('contextmenu',e=>e.preventDefault());M.title='Clic: alterna Gira e Sposta · Trascina: gira o sposta · Rotella: dimensione';M.addEventListener('pointermove',e=>{if(!Q.size)M.style.cursor=clip?onLight(e)?'move':CU[mm]:'';});}
   M.addEventListener('pointermove',e=>{if(!Q.has(e.pointerId)||!m0||!clip)return;Q.set(e.pointerId,[e.clientX,e.clientY]);const n=base(),r=M.getBoundingClientRect(),dx=n.x-m0.x,dy=n.y-m0.y;if(!m0.mv){if(Math.hypot(dx,dy)<6&&!(m0.n>1&&(Math.abs(n.d-m0.d)>6||Math.abs(n.r-m0.r)>.08)))return;m0.mv=true;prev=null;pushUndo(m0.a==='rot'?'rotazione dell’effetto':m0.a==='lu'?'posizione della luce':'posizione dell’effetto');own();if(tab==='lib'&&!m0.a){tab='pos';ui();}}
