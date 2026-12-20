@@ -1148,6 +1148,19 @@ html.pag #lib[data-f=amb] .clip:not(.amb){display:none}html.nx.mac.pag #lib .cli
 #fxBody .rmk{display:flex;gap:5px;padding:2px 4px 7px}#fxBody .rmk button{flex:1 1 auto;height:27px;font:700 11.5px system-ui,sans-serif}#fxBody .rmk button.on{background:#46ff7a;color:#08200f;border-color:#b5ffca}#fxBody .rmk button:disabled{opacity:.35}#fxBody .cor small{font:600 11px system-ui,sans-serif;color:#a9afb8}
 #fxBody .ptr{display:flex;align-items:center;gap:5px;padding:3px 4px;border-bottom:1px solid #2c2f35}#fxBody .ptr b{flex:0 0 20px;height:20px;border-radius:50%;background:#46ff7a;color:#08200f;font:800 11px/20px system-ui,sans-serif;text-align:center}#fxBody .ptr button{height:24px;padding:0 6px;font:700 11.5px system-ui,sans-serif}#fxBody .ptr .vw{flex:0 0 74px;color:#c9ced6;font-weight:600;font-size:11px;padding:0 2px}#fxBody .ptr .tk{display:flex;gap:2px}#fxBody .ptr .tk button{width:23px;padding:0}#fxBody .ptr .tk button.on{background:#38c6ff;color:#06202b;border-color:#9fe5ff}#fxBody .ptr input{flex:1 1 40px;min-width:36px;accent-color:#46ff7a;height:20px;margin:0}#fxBody.pts p{font:500 11.5px/16px system-ui,sans-serif;color:#a9afb8;margin:8px 6px}
 #fxPt{position:absolute;inset:0;pointer-events:none;overflow:hidden}#fxPt i{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:#46ff7a;color:#08200f;font:800 13px/24px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px #fff,0 2px 8px rgba(0,0,0,.7)}#fxPt i.mira{width:34px;height:34px;margin:-17px 0 0 -17px;box-sizing:border-box;background:radial-gradient(circle,var(--lc) 0 3px,transparent 3.6px);border:1.6px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.55),inset 0 0 0 1px rgba(0,0,0,.4)}#fxPt i.lam{width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:3px;box-shadow:0 0 0 1.5px #fff,0 0 14px 4px rgba(255,255,255,.5)}#fxPt i.lib{background:#59616d;color:#fff}
+#exInfo .sp{display:none}html.nx.mac.pag.wide #exInfo .sp{display:inline}
+/* Mac, pagina Esporta: colonna stretta a destra con voci su una riga, pulsanti da scrivania; il video prende lo spazio che resta */
+html.nx.mac.pag.wide #exRack{grid-template-columns:minmax(0,1fr) 284px;column-gap:20px;row-gap:12px;padding:14px!important}
+html.nx.mac.pag.wide #exSet{display:flex;flex-direction:column;gap:7px;padding:10px 12px;border-radius:12px;background:var(--tsl,rgba(255,255,255,.05))}
+html.nx.mac.pag.wide .exf{flex-direction:row;align-items:center;gap:8px}html.nx.mac.pag.wide .exf .lbl{flex:0 0 84px;font-size:12px;letter-spacing:0;text-transform:none;text-align:left}html.nx.mac.pag.wide .exf>:not(.lbl){flex:1 1 0;min-width:0}
+html.nx.mac.pag.wide #exSet select.exs{height:27px!important;font-size:12.5px;padding:0 24px 0 9px;border-radius:7px!important;margin:0}
+html.nx.mac.pag.wide #exRow{gap:7px;margin:0}html.nx.mac.pag.wide #exRow #expBtn{height:36px;min-height:36px;font-size:14px;border-radius:9px}
+html.nx.mac.pag.wide #exFrRow{gap:7px}html.nx.mac.pag.wide #exFrRow .btn{height:27px;min-height:27px;font-size:12.5px;border-radius:7px!important}html.nx.mac.pag.wide #exRow select.exs{flex:0 0 66px;height:27px!important;font-size:12.5px;padding:0 22px 0 9px;border-radius:7px!important}
+html.nx.mac.pag.wide #exGo #saveBtn,html.nx.mac.pag.wide #exGo #seeBtn{height:32px;min-height:32px;font-size:13px;border-radius:8px}
+html.nx.mac.pag.wide #exNote,html.nx.mac.pag.wide #exGo #resInfo,html.nx.mac.pag.wide #expMsg{font-size:12px;line-height:17px}
+html.nx.mac.pag.wide #xBar{height:34px}html.nx.mac.pag.wide #xTr{justify-content:center;gap:5px}html.nx.mac.pag.wide #xTr .btn{flex:0 0 58px;height:28px;min-height:28px;font-size:12.5px;border-radius:7px}html.nx.mac.pag.wide #xTr .btn.play{flex-basis:72px}
+html.nx.mac.pag.wide #xTx{font-size:12.5px;height:22px;margin-top:-30px;pointer-events:none}html.nx.mac.pag.wide #xTx .btn{height:24px;min-height:24px;font-size:12px;border-radius:7px;pointer-events:auto}html.nx.mac.pag.wide #exTop{padding-bottom:0}
+html.nx.mac.pag.wide #exInfo{font-size:12.5px;line-height:17px;margin-top:6px}html.nx.mac.pag.wide #exInfo br{display:none}html.nx.mac.pag.wide #exInfo b{margin-right:0}
 /* Mac: barra di navigazione della timeline */
 #tlNav{position:relative;height:12px;margin:5px 0 0;border-radius:6px;background:rgba(0,0,0,.28);overflow:hidden;cursor:pointer;touch-action:none;transition:opacity .2s}#tlNav.no{opacity:.3;cursor:default}#tlNav.no i{display:none}
 #tlNav div{position:absolute;inset:0;pointer-events:none}#tlNav s{position:absolute;top:4px;bottom:4px;border-radius:2px;background:rgba(255,178,30,.5)}#tlNav u{position:absolute;top:0;bottom:0;width:1.5px;background:#ff5a46;pointer-events:none;z-index:2}
@@ -1675,7 +1688,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.37.0';
+const VERSION='2.38.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -2663,7 +2676,7 @@ if(PAG)(function(){
   ex.addEventListener('change',e=>{const b=e.target.closest('select[data-o]');if(!b||busy)return;const el=$(b.dataset.o);if(!el||el.value===b.value)return;el.value=b.value;['input','change'].forEach(n=>el.dispatchEvent(new Event(n,{bubbles:true})));exSync();});
   function exSync(){ex.querySelectorAll('[data-o]').forEach(b=>{const v=$(b.dataset.o).value;if(b.value!==v)b.value=v;b.disabled=busy;});
     const o=items.length?outSize():null,io=ioR(),d=ioOn()?io[1]-io[0]:totalDur(),bps=o?Math.max(2e6,+$('quality').value*1e6*(o.w*o.h)/(1920*1080)*(xpt&&xpt.last>30?1.5:1))+192000:0,m=bps*d/8/1048576;if(xpt&&o){const a=xpt.last;xpt.rate().then(b=>{if(a!==b)exSync();});}
-    $('exInfo').innerHTML=o?'<b>'+fmtT(d)+'</b> · '+items.length+' clip'+(ioOn()?' · tratto scelto':d>vidDur()+.02?' · ultimi '+fmtT(d-vidDur())+' in nero':'')+'<br>'+o.w+'×'+o.h+(xpt&&xpt.last?' · '+xpt.last+' fot./s':'')+' · circa '+(m<10?m.toFixed(1):Math.round(m))+' MB':'La timeline è vuota: aggiungi qualche clip.';}
+    $('exInfo').innerHTML=o?'<b>'+fmtT(d)+'</b> · '+items.length+' clip'+(ioOn()?' · tratto scelto':d>vidDur()+.02?' · ultimi '+fmtT(d-vidDur())+' in nero':'')+'<span class="sp"> · </span><br>'+o.w+'×'+o.h+(xpt&&xpt.last?' · '+xpt.last+' fot./s':'')+' · circa '+(m<10?m.toFixed(1):Math.round(m))+' MB':'La timeline è vuota: aggiungi qualche clip.';}
   /* IN e OUT: si mettono al segno rosso con i pulsanti (o i tasti I e O) oppure si trascinano sulla barra */
   {const X=$('exIO'),bar=$('xBar'),q=s=>X.querySelector(s),seg=$('xSeg'),rg=q('u'),hi=q('.in'),ho=q('.out'),hd=q('#xBar em'),MGX=/[?&]mac=1/.test(location.search);let g=null,k1='',k2='',pl=null;
     const W=()=>bar.clientWidth-28,px=t=>14+t/(totalDur()||1)*W(),tm=x=>Math.max(0,Math.min(totalDur(),(x-14)/W()*totalDur()));
@@ -2748,7 +2761,7 @@ if(PAG)(function(){
     if(mx){root.classList.add('mixm');const rest=(308+trH.X)*k+12+(DOCK?17:0)+(root.classList.contains('nx')?18:0)+(wide?0:$('jogRow').offsetHeight+12+ctl.offsetHeight+6),sp=free-rest-h,need=$('selBar').parentNode.offsetHeight;if(sp<need)k=Math.max(.45,k-(need-sp)/(308+trH.X));}   // se manca spazio si stringono le tracce, mai il video
     const mh=DOCK?Math.max(70,h-(root.classList.contains('nx')?146:120)):Math.max(90,Math.min(big?240:190,$('pgM').clientHeight-175));
     {const c=$('cvE'),pe=$('pgE'),side=pe.clientWidth>pe.clientHeight,rest=[...ex.children].filter(e=>e.id!=='exTop'&&!e.classList.contains('help')).reduce((a,e)=>a+e.offsetHeight+8,0)+$('exInfo').offsetHeight+$('exIO').offsetHeight+6+64;
-      const nx=root.classList.contains('nx'),mw=side?W*(nx?.64:.36):W,eh=Math.max(64,Math.min(side?pe.clientHeight-116-$('exIO').offsetHeight:pe.clientHeight-rest,mw/ar,nx?2000:big?480:440));c.style.width=Math.floor(eh*ar)+'px';c.style.height=Math.floor(eh)+'px';$('exIO').style.width=Math.floor(Math.max(eh*ar,Math.min(mw,W-6,460)))+'px';}
+      const nx=root.classList.contains('nx'),mw=side?nx?W-318:W*.36:W,eh=Math.max(64,Math.min(side?pe.clientHeight-(nx?84:116)-$('exIO').offsetHeight:pe.clientHeight-rest,mw/ar,nx?2000:big?480:440));c.style.width=Math.floor(eh*ar)+'px';c.style.height=Math.floor(eh)+'px';$('exIO').style.width=Math.floor(Math.max(eh*ar,Math.min(mw,W-6,460)))+'px';}
     const fh=()=>{if(!fv)return;const b=$('fxBox');if(DOCK){{const A=rk.clientWidth-w-ctl.offsetWidth-82,L=Math.max(118,Math.min(250,A*.33));root.style.setProperty('--fb',Math.round(Math.max(236,Math.min(640,A-L)))+'px');root.classList.toggle('fb1',A-L>=430);}root.style.setProperty('--fxo',Math.round(b.getBoundingClientRect().top-$('mirrorBox').getBoundingClientRect().top)+'px');}const q=Math.floor(H-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-(b.getBoundingClientRect().top-rk.getBoundingClientRect().top)-8);b.style.height=Math.max(120,q)+'px';};
     const nk=[w,h,k.toFixed(2),W,mh,mx,fv].join();if(nk===key){fh();return;}key=nk;
     root.style.setProperty('--sw',w+'px');root.style.setProperty('--cw',(wide?w:Math.max(w,Math.min(W,Math.floor(2*(h-60)*ar+14))))+'px');   // vista Tagli: può essere più larga dello schermo, così i video verticali si vedono meglio
