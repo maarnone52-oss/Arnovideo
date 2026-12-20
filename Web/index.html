@@ -126,10 +126,10 @@ button{font:inherit;color:var(--text);cursor:pointer}
 @media (pointer:coarse){.tclip .txf:not(.on),.tclip .txq,.tclip .txo,.oclip .oxf:not(.on),.oclip .oxq,.oclip .oxo{width:18px!important}}
 .tclip.narrow .txf:not(.on),.tclip.narrow .txq,.tclip.narrow .txo{width:7px!important}
 :is(.tclip,.oclip) .opt{z-index:14!important;width:22px!important;height:22px!important;margin:-11px 0 0 -11px!important;pointer-events:auto!important;touch-action:none;cursor:grab}
-:is(.tclip,.oclip) .opt::after,:is(.tclip,.oclip).sel .opt::after{left:4px!important;top:4px!important;width:14px!important;height:14px!important;background:#46ff7a!important;box-shadow:0 0 0 2px #0d2a14,0 0 4px rgba(70,255,122,.6)!important}
-:is(.tclip,.oclip) .opt:hover::after,:is(.tclip,.oclip) .opt.on::after{background:#b6ffc9!important;box-shadow:0 0 0 2.5px #fff!important}
-:is(.tlc,#ttSeg b) .tpt::after{background:#46ff7a!important}
-@media (pointer:coarse){:is(.tclip,.oclip) .opt{width:28px!important;height:28px!important;margin:-14px 0 0 -14px!important}:is(.tclip,.oclip) .opt::after,:is(.tclip,.oclip).sel .opt::after{left:6px!important;top:6px!important;width:16px!important;height:16px!important}}
+:is(.tclip,.oclip) .opt::after,:is(.tclip,.oclip).sel .opt::after{left:6px!important;top:6px!important;width:10px!important;height:10px!important;background:#fff!important;box-shadow:0 0 0 1.5px #14161a!important}
+:is(.tclip,.oclip) .opt:hover::after,:is(.tclip,.oclip) .opt.on::after{background:#46ff7a!important;box-shadow:0 0 0 1.5px #0d2a14,0 0 5px rgba(70,255,122,.7)!important}
+
+@media (pointer:coarse){:is(.tclip,.oclip) .opt{width:28px!important;height:28px!important;margin:-14px 0 0 -14px!important}:is(.tclip,.oclip) .opt::after,:is(.tclip,.oclip).sel .opt::after{left:8px!important;top:8px!important;width:12px!important;height:12px!important}}
 .tclip.stretta .vpt,html.mixm .tclip .vpt,.oclip.stretta .opt{display:none!important}
 .tclip .txz{position:absolute;left:0;top:0;bottom:0;z-index:12;pointer-events:none;box-sizing:border-box;border-left:3px solid transparent;border-right:3px solid transparent;border-radius:5px 0 0 5px}
 .tclip .txz.lmax{border-left-color:#ff3b30}.tclip .txz.rmax{border-right-color:#ff3b30}
@@ -1787,7 +1787,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.61.0';
+const VERSION='2.62.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
