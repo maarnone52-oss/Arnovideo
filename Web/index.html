@@ -115,7 +115,7 @@ button{font:inherit;color:var(--text);cursor:pointer}
 .tclip .txo{position:absolute;right:0;top:0;height:22px;min-width:22px;z-index:6;touch-action:none;cursor:ew-resize;box-sizing:border-box;
  display:flex;align-items:center;justify-content:center;font:700 11px "SF Mono",Menlo,monospace;color:#fff;
  background:rgba(0,0,0,.7);border-bottom:1px solid #ff6bd6;border-left:1px solid #ff6bd6;border-radius:0 5px 0 6px}
-.tclip .txq{position:absolute;left:7px;bottom:0;height:22px;min-width:22px;z-index:10;touch-action:none;cursor:ew-resize;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font:700 11px "SF Mono",Menlo,monospace;color:#fff;background:rgba(0,0,0,.7);border-top:1px solid #ff6bd6;border-right:1px solid #ff6bd6;border-radius:0 6px 0 5px}.tclip .txq[hidden]{display:none}.tclip .txq:hover,.tclip .txo:hover{background:#ff6bd6;color:#1b0b16}html.mixm .tclip .txq{display:none!important}
+.tclip .txq{position:absolute;left:7px;bottom:0;height:22px;min-width:22px;z-index:10;touch-action:none;cursor:ew-resize;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font:700 11px "SF Mono",Menlo,monospace;color:#fff;background:rgba(0,0,0,.7);border-top:1px solid #ff6bd6;border-right:1px solid #ff6bd6;border-radius:0 6px 0 5px}.tclip .txq[hidden]{display:none}.tclip .txf:not(.on){z-index:10!important}.tclip .txq:hover,.tclip .txo:hover,.tclip .txf:not(.on):hover{background:#ff6bd6!important;color:#1b0b16!important}html.mixm .tclip .txq{display:none!important}
 @media (pointer:coarse){.tclip .txq{left:14px;height:32px;min-width:34px;font-size:15px}}html.pag .tclip .txq{height:min(28px,var(--hL) - 4px)}html.tema .tclip .txq{border-color:rgba(255,107,214,.65)}
 .tclip.sel{border-color:#fff;box-shadow:0 0 0 2px #46ff7a}
 .tclip.gs,.mclip.gs,.oclip.gs{border-color:#ffe14d!important;box-shadow:0 0 0 2px #ffe14d!important}.tclip.gs::after,.mclip.gs::after,.oclip.gs::after{content:"";position:absolute;inset:0;background:rgba(255,225,77,.22);pointer-events:none;z-index:5}.gmove .gs{opacity:.55}
@@ -1762,7 +1762,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.56.0';
+const VERSION='2.57.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
