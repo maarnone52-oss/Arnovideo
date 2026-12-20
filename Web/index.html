@@ -1149,6 +1149,40 @@ html.pag #lib[data-f=amb] .clip:not(.amb){display:none}html.nx.mac.pag #lib .cli
 #fxBody .ptr{display:flex;align-items:center;gap:5px;padding:3px 4px;border-bottom:1px solid #2c2f35}#fxBody .ptr b{flex:0 0 20px;height:20px;border-radius:50%;background:#46ff7a;color:#08200f;font:800 11px/20px system-ui,sans-serif;text-align:center}#fxBody .ptr button{height:24px;padding:0 6px;font:700 11.5px system-ui,sans-serif}#fxBody .ptr .vw{flex:0 0 74px;color:#c9ced6;font-weight:600;font-size:11px;padding:0 2px}#fxBody .ptr .tk{display:flex;gap:2px}#fxBody .ptr .tk button{width:23px;padding:0}#fxBody .ptr .tk button.on{background:#38c6ff;color:#06202b;border-color:#9fe5ff}#fxBody .ptr input{flex:1 1 40px;min-width:36px;accent-color:#46ff7a;height:20px;margin:0}#fxBody.pts p{font:500 11.5px/16px system-ui,sans-serif;color:#a9afb8;margin:8px 6px}
 #fxPt{position:absolute;inset:0;pointer-events:none;overflow:hidden}#fxPt i{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:#46ff7a;color:#08200f;font:800 13px/24px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px #fff,0 2px 8px rgba(0,0,0,.7)}#fxPt i.mira{width:34px;height:34px;margin:-17px 0 0 -17px;box-sizing:border-box;background:radial-gradient(circle,var(--lc) 0 3px,transparent 3.6px);border:1.6px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.55),inset 0 0 0 1px rgba(0,0,0,.4)}#fxPt i.lam{width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:3px;box-shadow:0 0 0 1.5px #fff,0 0 14px 4px rgba(255,255,255,.5)}#fxPt i.lib{background:#59616d;color:#fff}
 #exInfo .sp{display:none}html.nx.mac.pag.wide #exInfo .sp{display:inline}
+/* ===== Mac: misure da scrivania. Comandi alti 26-28 punti e scritte da 12-13 in tutte le pagine; lo spazio che avanza va al video e alla timeline ===== */
+html.nx.mac.pag{--mbh:30px}
+html.nx.mac.pag #menuBar .mt{font-size:13px;padding:0 10px!important;border-radius:6px}html.nx.mac.pag #menuBar .mt.logo{font-size:14px;margin-right:6px}
+html.nx.mac.pag #menuDrop{font-size:13px;padding:0 4px 4px}html.nx.mac.pag #menuDrop .mtt{height:28px;font-size:12px;margin:0 -4px 2px;padding:0 2px 0 11px}html.nx.mac.pag #menuDrop .mtt button{width:30px;height:28px;font-size:13px}
+html.nx.mac.pag #menuDrop .mi{min-height:25px;padding:3px 10px;font-size:13px;gap:8px}html.nx.mac.pag #menuDrop .mi:not(.off):hover{background:rgba(255,178,30,.9);color:#1a1205}html.nx.mac.pag #menuDrop .mi:not(.off):hover::before{color:#1a1205}html.nx.mac.pag #menuDrop .mh{font-size:10.5px;padding:6px 10px 2px}html.nx.mac.pag #menuDrop .ms{margin:3px 6px}
+html.nx.mac.pag #pgBar{width:38px;gap:5px}html.nx.mac.pag:not(.hdm) #pgView{left:38px}html.nx.mac.pag #pgBar .pgs button,html.nx.mac.pag #pgDot{width:32px}html.nx.mac.pag #pgBar .pgs svg{width:18px;height:18px}html.nx.mac.pag #pgBar .pgd{font-size:10px;line-height:12px;height:84px}html.nx.mac.pag #pgBar .pgd i{width:9px;height:9px}
+/* Progetto */
+html.nx.mac.pag .pg .brand{margin-bottom:4px;gap:2px 10px}html.nx.mac.pag .wordmark{font-size:18px;padding:4px 8px}html.nx.mac.pag .ver{font-size:11.5px}html.nx.mac.pag .tag{display:none}
+html.nx.mac.pag #pgP>.rack{grid-template-columns:232px minmax(0,1fr);gap:10px 16px;padding:14px!important}
+html.nx.mac.pag #projName{font-size:15px;padding:2px 0}html.nx.mac.pag #saved{font-size:11.5px;letter-spacing:0}
+html.nx.mac.pag #pgP .row.c{gap:6px}html.nx.mac.pag #pgP .row.c .btn{height:30px;min-height:30px;font-size:13px;border-radius:8px}
+html.nx.mac.pag #pgP .tbRow{gap:5px;padding-top:10px;border-top-color:var(--thl)}html.nx.mac.pag #pgP .tbRow .lbl{font-size:11.5px;letter-spacing:0;text-transform:none}html.nx.mac.pag #pgP .tbRow select{height:27px!important;min-height:27px!important;font-size:12.5px;padding:0 22px 0 9px;border-radius:7px!important;margin:0}
+html.nx.mac.pag #pgP .anRow{gap:5px}html.nx.mac.pag #anBtn{height:27px;min-height:27px;font-size:12.5px;border-radius:7px}html.nx.mac.pag #anHint{font-size:11.5px;line-height:16px}
+html.nx.mac.pag #recent:not([hidden]){grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:10px;padding:10px}html.nx.mac.pag #recent .proj{padding:6px;gap:5px;border-radius:9px}html.nx.mac.pag #recent .pt{border-radius:6px}html.nx.mac.pag #recent .pn{font-size:12.5px}html.nx.mac.pag #recent .pd{font-size:11px;line-height:15px}html.nx.mac.pag #recent .proj>.btn{right:9px;top:9px;width:24px;height:24px;min-width:0;min-height:0;font-size:11px;padding:0;border-radius:6px}
+/* File */
+html.nx.mac.pag #pgF>.rack{grid-template-columns:172px minmax(0,1fr);gap:8px 12px;padding:12px!important}html.nx.mac.pag #pgF #addBtn{height:30px;min-height:30px;font-size:12px;letter-spacing:-.1px;padding:0!important;border-radius:8px;white-space:nowrap}
+html.nx.mac.pag #libTabs{gap:4px}html.nx.mac.pag #libTabs .btn{height:27px;min-height:27px;font-size:12.5px;padding:0 10px!important;border-radius:7px}html.nx.mac.pag #libTabs b{font-size:11.5px}
+html.nx.mac.pag #libBar{gap:5px;padding-top:8px;border-top-color:var(--thl)}html.nx.mac.pag #libBar .btn{height:26px;min-height:26px;font-size:12px;border-radius:7px}html.nx.mac.pag #libBar .note{font-size:11px;line-height:15px}
+/* Timeline e Mix */
+html.nx.mac.pag #hdBtn{height:24px;padding:0 9px;font-size:11px;top:calc(var(--sh) - 33px);min-height:0}html.nx.mac.pag #fxBgW button{font-size:12px}html.nx.mac.pag #fxBgB,html.nx.mac.pag #fxByB{height:26px}
+html.nx.mac.pag .under{gap:4px!important}html.nx.mac.pag .under #selBar,html.nx.mac.pag .under #selBar:empty{height:32px!important;min-height:32px!important}
+html.nx.mac.pag #selBar{gap:7px}html.nx.mac.pag #selBar .btn{height:26px!important;min-height:26px!important;min-width:26px;font-size:12.5px!important;padding:0 9px!important;border-radius:7px}html.nx.mac.pag #selBar .fades{gap:4px!important}html.nx.mac.pag #selBar .fades .btn{padding:0 4px!important}
+html.nx.mac.pag #selBar .nm{font-size:12.5px!important;max-width:220px}html.nx.mac.pag #selBar .lcd{font-size:13px!important;min-width:48px}html.nx.mac.pag #selBar .fl,html.nx.mac.pag #selBar .vv{font-size:12px!important;font-family:system-ui,-apple-system,sans-serif!important;font-weight:400!important}html.nx.mac.pag #selBar .fader{width:130px!important}html.nx.mac.pag #ovBar .mxq{min-height:26px;height:26px;line-height:26px;font-size:12.5px;padding:0 9px;border-radius:7px}
+html.nx.mac.pag #mediaHint,html.nx.mac.pag #selBar:empty::before{font-size:12px}
+html.nx.mac.pag .under #zFit{height:25px;min-height:25px;font-size:12.5px;padding:0 11px;border-radius:7px}html.nx.mac.pag .under #zslider{height:25px}html.nx.mac.pag #zslider .zline{top:10.5px!important}html.nx.mac.pag #zthumb{top:0;height:25px}html.nx.mac.pag #zthumb::after{width:20px;height:20px;left:-10px;top:2.5px}html.nx.mac.pag #zLbl{font-size:12.5px}
+html.nx.mac.pag #ovTr{font-size:11.5px}html.nx.mac.pag #ovTr .btn{width:24px;height:22px;min-height:22px;border-radius:6px}
+html.nx.mac.pag #mxLb{font-size:12.5px} #mxLb{font-size:12.5px}html.nx.mac.pag #mxS b::after{left:17px}html.nx.mac.pag #mxLb em{font-size:11.5px}html.nx.mac.pag #mxS{height:38px;border-radius:10px}html.nx.mac.pag #mxS u{top:17px;height:2px!important;margin-top:0!important}html.nx.mac.pag #mxS b{width:36px;height:26px;top:6px;margin-left:12px;border-radius:9px!important}html.nx.mac.pag #mxS i{top:21px;font-size:10.5px}
+/* Titoli */
+html.nx.mac.pag.wide #ttRack{padding:12px!important}html.nx.mac.pag.wide #ttRack.side:not(.typing){gap:18px}html.nx.mac.pag.wide #ttRack.side:not(.typing) #ttL{flex:1 1 0;min-width:0;width:auto!important;align-items:center}html.nx.mac.pag.wide #ttRack.side:not(.typing) #ttL>*{max-width:100%}html.nx.mac.pag.wide #ttRack.side:not(.typing) #ttR{flex:0 0 330px;gap:9px}
+html.nx.mac.pag.wide .ttr{gap:6px}html.nx.mac.pag.wide #ttRack .ttr .btn{height:28px;min-height:28px;font-size:12.5px;border-radius:7px}html.nx.mac.pag.wide #ttTr{justify-content:center;position:relative}html.nx.mac.pag.wide #ttTr .btn{flex:0 0 58px!important}html.nx.mac.pag.wide #ttTr .btn.play{flex-basis:72px!important}html.nx.mac.pag.wide #ttTr .icT{height:13px}html.nx.mac.pag.wide #ttClk{position:absolute;right:0;font-size:14px;min-width:0}
+html.nx.mac.pag.wide #ttRack #ttAct [data-t=undo]{flex-basis:36px}html.nx.mac.pag.wide #ttRack #ttNv .btn{flex-basis:36px;height:50px;font-size:12px}html.nx.mac.pag.wide #ttTx{height:50px;font-size:14px;line-height:19px;padding:5px 11px}html.nx.mac.pag.wide #ttTx.no{font-size:12.5px;line-height:17px}
+html.nx.mac.pag.wide #ttCh{flex:none;max-height:none;grid-auto-rows:46px;gap:5px}html.nx.mac.pag.wide .ttc{border-radius:8px}html.nx.mac.pag.wide .ttc span{font-size:10px;line-height:13px;text-transform:none;letter-spacing:0}html.nx.mac.pag.wide .ttc b{font-size:12.5px;line-height:17px}html.nx.mac.pag.wide .ttc b i{width:34px;height:13px}
+html.nx.mac.pag.wide #ttZr{margin-top:4px}html.nx.mac.pag.wide #ttRack #ttZr .btn{flex-basis:54px;height:25px;min-height:25px;font-size:12px}html.nx.mac.pag.wide #ttZl{font-size:12.5px;min-width:44px}
+html.nx.mac.pag #ttPop{border:0;background:var(--tpop);box-shadow:0 12px 40px rgba(0,0,0,.5),0 0 0 .5px rgba(255,255,255,.18)}html.nx.mac.pag #ttPop .ph{height:30px;font-size:12.5px;background:rgba(255,255,255,.05)}html.nx.mac.pag #ttPop .ph button{height:30px;font-size:12.5px}html.nx.mac.pag #ttPop .pb{padding:10px;gap:9px}html.nx.mac.pag #ttPop .pb .btn{height:28px;min-height:28px;font-size:12.5px}html.nx.mac.pag #ttPop .sw button{height:26px}html.nx.mac.pag #ttPop .tr{min-height:30px}html.nx.mac.pag #ttPop .tr b,html.nx.mac.pag #ttPop .tr span{font-size:12.5px}html.nx.mac.pag #ttPop .tr button{height:28px;width:32px;font-size:13px}html.nx.mac.pag #ttPop .st .lcd{font-size:13px}html.nx.mac.pag #ttPop label.alt{font-size:12.5px}
 /* Mac, pagina Esporta: colonna stretta a destra con voci su una riga, pulsanti da scrivania; il video prende lo spazio che resta */
 html.nx.mac.pag.wide #exRack{grid-template-columns:minmax(0,1fr) 284px;column-gap:20px;row-gap:12px;padding:14px!important}
 html.nx.mac.pag.wide #exSet{display:flex;flex-direction:column;gap:7px;padding:10px 12px;border-radius:12px;background:var(--tsl,rgba(255,255,255,.05))}
@@ -1688,7 +1722,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.38.0';
+const VERSION='2.39.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -5922,7 +5956,7 @@ if(PAG&&ovE)(function(){const root=document.documentElement,on=()=>root.classLis
   let fk='';
   function fit(){const W=rk.clientWidth-16,H=rk.clientHeight-16,o=items.length?outSize():{w:16,h:9},ar=o.w/o.h;if(W<50||H<50)return;const side=W>H*1.05;rk.classList.toggle('side',side);let w,h;
     if(typing){const top=$('pgView').getBoundingClientRect().top+14,vh=window.visualViewport?visualViewport.height:innerHeight;h=Math.max(60,Math.min(vh-top-60-8-16,H-68));w=Math.min(W,h*ar);h=w/ar;}
-    else if(side){h=Math.min(H-66-34-16,W*(document.documentElement.classList.contains('nx')?.6:.56)/ar);w=h*ar;const lw=Math.max(w,Math.min(300,W*.44));L_.style.width=Math.round(lw)+'px';}
+    else if(side){const nx=document.documentElement.classList.contains('nx');h=Math.min(H-66-34-16,(nx?W-356:W*.56)/ar);w=h*ar;const lw=Math.max(w,Math.min(300,W*.44));L_.style.width=Math.round(lw)+'px';}
     else{const rest=72+34+8*3+30+34*2+50+96+8*4;h=Math.max(90,Math.min(W/ar,H-rest));w=h*ar;}
     if(typing||!side)L_.style.width='';const k=[Math.floor(w),Math.floor(h)].join();if(k!==fk){fk=k;scr.style.width=Math.floor(w)+'px';scr.style.height=Math.floor(h)+'px';}}
   /* ----- pulsanti e valori */
