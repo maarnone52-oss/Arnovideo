@@ -811,6 +811,12 @@ html.mac.pag.wide #vfBtn{left:calc(var(--sw,300px) - 78px)}html.mac.pag #vfBtn.o
 #lib .clip.cap .lthumb{position:relative}#lib .clip.cap .lthumb::after{content:'📷 acquisita';position:absolute;left:3px;bottom:3px;padding:1px 5px;border-radius:5px;background:rgba(138,147,239,.92);color:#0b0d1a;font:700 9.5px -apple-system,system-ui,sans-serif;white-space:nowrap}
 #frSave{position:fixed;z-index:950;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,92vw);box-sizing:border-box;padding:12px;border-radius:14px;background:var(--tpop,#1c1f26);color:var(--ttx,#e8eaee);box-shadow:0 16px 50px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.15);display:flex;flex-direction:column;gap:10px}
 #frSave img{width:100%;border-radius:8px;background:#000}#frSave div{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#frSave b{flex:1 1 100%;font-size:14px}#frSave .btn{flex:1}
+#vlane .oclip .oti{position:absolute;top:2px;z-index:1;border-radius:3px;background:#000 center/cover no-repeat;box-shadow:0 0 0 1px rgba(0,0,0,.5);pointer-events:none;opacity:.92}
+#vlane .oclip .oti.a{left:16px}#vlane .oclip .oti.b{right:16px}#vlane .oclip .oti[hidden]{display:none}
+#vlane .oclip.ovv{border-color:#5f8aa6;background:#16252e}#vlane .oclip.ovv .trim{background:linear-gradient(90deg,#6f97b1,#4b7088)}
+#vlane .oclip.ovi{border-color:#a08f63;background:#29251a}#vlane .oclip.ovi .trim{background:linear-gradient(90deg,#b09f72,#83744c)}
+html.tema #vlane .oclip.ovv:not(.sel):not(.gs){border-color:rgba(111,151,177,.85)}html.tema #vlane .oclip.ovi:not(.sel):not(.gs){border-color:rgba(176,159,114,.85)}
+#vlane .oclip.sel{border-color:#fff}
 #tlDiv{display:none;position:absolute;left:40px;right:0;top:-11px;height:12px;cursor:ns-resize;z-index:6;touch-action:none}
 #tlDiv::after{content:'';position:absolute;left:50%;top:4px;width:70px;height:4px;margin-left:-35px;border-radius:2px;background:rgba(255,255,255,.22);transition:background .15s}
 #tlDiv:hover::after,#tlDiv.on::after{background:#8a93ef;width:110px;margin-left:-55px}
@@ -1844,7 +1850,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.78.0';
+const VERSION='2.80.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -3970,17 +3976,25 @@ const ovName=c=>(spTag(c)?spTag(c)+'  ':'')+(isRoom(c)?'⌂ ':fxOn(c)?'✦ ':'�
 function renderOvl(){const vl=$('vlane');if(!vl)return;const bk=ovl.some(isRoom)?1:0,N=ovN()+bk;if(N!==ovShown||bk!==ovB){ovShown=N;ovB=bk;if(window.arnoAlt)window.arnoAlt();if(window.arnoPag)window.arnoPag.fit();}ovTrUI();
   vl.innerHTML='';vl.classList.toggle('fitte',N>2);if(N>1)for(let k=N-1-ovB;k>=-ovB;k--){const d=document.createElement('div');d.className='ovr';d.dataset.k=k;d.style.top=ovTop(k)+'px';d.dataset.n=ovl.some(c=>tkOf(c)===k)?'':'▣ sopra '+(k+1);vl.appendChild(d);}
   const tot=totalDur();ovOrd().forEach(c=>{const d=document.createElement('div');
-    d.className='oclip'+(c.off?' off':'')+(isRoom(c)?' amb':'')+(c.id===selOvl?' sel':'')+(c.start>=tot&&tot>0?' past':'');d.dataset.oid=c.id;
-    d.innerHTML='<div class="oxq" hidden title="Trascina: allunga o accorcia la dissolvenza con l’elemento prima"></div><div class="oth"></div><svg class="oenv"><path class="sh"/><path class="k"/><path class="ln"/></svg><b class="opt" data-p="0"></b><b class="opt" data-p="1"></b><div class="trim l" data-side="l"></div><div class="trim r" data-side="r"></div><div class="mgrip">⠿</div><div class="mname"></div><div class="oxo" title="Trascina a destra: si allunga sotto il successivo e fa la dissolvenza">⧉</div><div class="oxf" title="Trascina a sinistra: si sovrappone al precedente e fa la dissolvenza">⧉</div>';if(c.media.thumb)d.firstChild.style.backgroundImage='url('+c.media.thumb+')';
+    d.className='oclip'+(c.off?' off':'')+(isRoom(c)?' amb':c.type==='vid'?' ovv':' ovi')+(c.id===selOvl?' sel':'')+(c.start>=tot&&tot>0?' past':'');d.dataset.oid=c.id;
+    d.innerHTML='<div class="oxq" hidden title="Trascina: allunga o accorcia la dissolvenza con l’elemento prima"></div><div class="oth"></div><i class="oti a"></i><i class="oti b"></i><svg class="oenv"><path class="sh"/><path class="k"/><path class="ln"/></svg><b class="opt" data-p="0"></b><b class="opt" data-p="1"></b><div class="trim l" data-side="l"></div><div class="trim r" data-side="r"></div><div class="mgrip">⠿</div><div class="mname"></div><div class="oxo" title="Trascina a destra: si allunga sotto il successivo e fa la dissolvenza">⧉</div><div class="oxf" title="Trascina a sinistra: si sovrappone al precedente e fa la dissolvenza">⧉</div>';if(c.media.thumb)d.firstChild.style.backgroundImage='url('+c.media.thumb+')';
     d.querySelector('.mname').textContent=ovName(c);vl.appendChild(d);});layOvl();if(gsel.size)requestAnimationFrame(grpPaint);}
 // linea della trasparenza: vicino ai bordi i punti restano un po' all'interno, così si prendono senza toccare le maniglie di taglio
 const hpX=(x,w)=>Math.max(7,Math.min(w-7,x));   // il pallino resta dentro la clip anche quando la dissolvenza è a zero
 function ovEnvMap(c,w,H0){const k=w/c.dur,H=H0||trH.O-4,T=7,U=H-6;return {x:t=>t*k,t:x=>Math.max(0,x)/k,y:v=>U-(U-T)*v,v:y=>Math.max(0,Math.min(1,(U-y)/(U-T)))};}
 // posizioni, rampe delle dissolvenze e incroci, senza ricostruire i riquadri (il dito resta sulla maniglia)
+const OTU=new WeakMap();let otT=0;
+function otUrl(b){if(!b)return '';let u=OTU.get(b);if(!u){u=URL.createObjectURL(b);OTU.set(b,u);}return u;}
+function ovIcons(d,c,w){const a=d.querySelector('.oti.a'),b=d.querySelector('.oti.b');if(!a||!b)return;if(isRoom(c)){a.hidden=b.hidden=true;return;}const m=c.media,H=Math.max(8,trH.O-8),iw=Math.round(H*16/9);
+  const set=(e,u)=>{const v=u?'url("'+u+'")':'';if(e.style.backgroundImage!==v)e.style.backgroundImage=v;e.style.width=iw+'px';e.style.height=H+'px';};
+  a.hidden=w<iw+34;b.hidden=c.type!=='vid'||w<iw*2+44;let miss=false;
+  if(!a.hidden){let u='';if(c.type==='vid'&&film&&(c.tin||0)>.15){u=otUrl(film.blob(m,srcT(c,0)));if(!u)miss=true;}set(a,u||m.thumb||'');}
+  if(!b.hidden){const u=film?otUrl(film.blob(m,srcT(c,Math.max(0,c.dur-.05)))):'';if(!u)miss=true;set(b,u||m.thumb||'');}
+  if(miss&&!otT)otT=setTimeout(()=>{otT=0;layOvl();},1500);}
 function layOvl(){document.querySelectorAll('#vlane .ovr').forEach(d=>{d.style.top=ovTop(+d.dataset.k)+'px';});document.querySelectorAll('#vlane .oclip').forEach(d=>{const c=ovl.find(x=>x.id===+d.dataset.oid);if(!c)return;const xa=tToXe(c.start),xb=tToXe(ovEnd(c)),q=k=>d.querySelector(k),p=ovPrev(c),n=ovNext(c),x=ovXf(c);d.style.left=xa+'px';d.style.width=Math.max(24,xb-xa)+'px';d.style.top=ovTop(tkOf(c))+'px';
     const W=t=>(t*(xb-xa)/c.dur)+'px',w=Math.max(24,xb-xa)-4,m=ovEnvMap(c,w),H=trH.O-4,[ra,rb]=ovR(c),A=[m.x(ra),m.y(c.op)],B=[w-m.x(rb),m.y(c.op2)];if(B[0]<A[0])A[0]=B[0]=(A[0]+B[0])/2;
     const L='M0 '+(ra>0?H:A[1])+'L'+A.join(' ')+'L'+B.join(' ')+'L'+w+' '+(rb>0?H:B[1]);q('.sh').setAttribute('d',L+'L'+w+' 0L0 0Z');q('.k').setAttribute('d',L);q('.ln').setAttribute('d',L);d.classList.toggle('stretta',w<60);{const e=q('.mname'),t=ovName(c);if(e.textContent!==t)e.textContent=t;}d._ln=[[0,ra>0?H:A[1]],A,B,[w,rb>0?H:B[1]]];
-    d.querySelectorAll('.opt').forEach((e,i)=>{const P=i?B:A;e.style.left=hpX(P[0],w)+'px';e.style.top=P[1]+'px';});
+    d.querySelectorAll('.opt').forEach((e,i)=>{const P=i?B:A;e.style.left=hpX(P[0],w)+'px';e.style.top=P[1]+'px';});ovIcons(d,c,w);
     const f=q('.oxf');f.hidden=!p;f.classList.toggle('on',x>0);q('.oxq').hidden=!(p&&x>0);f.style.width=x>0?W(x):'';const t=x>0?(TRN.has(c.tz)?TRN.nome(c.tz)+' ':'')+(x<60?fmtT(x).slice(2):fmtT(x)):'⧉';if(f.textContent!==t)f.textContent=t;q('.oxo').hidden=!n;});}
 // linea verde delle clip del montaggio: stessi punti e stesse rampe degli elementi sopra
 const envM=(c,d,i)=>{const lo=0,ro=0,W=Math.max(10,d.clientWidth),w=Math.max(10,W-lo-ro),H=Math.max(20,d.clientHeight-4),m=ovEnvMap(c,w,H);return {lo,w,W,H,x:t=>lo+m.x(t),t:x=>m.t(x-lo),y:m.y,v:m.v};};
@@ -4449,6 +4463,14 @@ function titDone(){titRev++;scheduleSave();renderTit();if(window.arnoTit)window.
   // doppio clic (o doppio tocco): su un titolo si apre la scrittura del suo testo, sul vuoto ne nasce uno nuovo in quel punto. I due clic si contano qui, perché dopo il primo la riga si ridisegna
   let L2=null;l.addEventListener('pointerdown',e=>{const el=e.target.closest('.tlc'),k=el?el.dataset.tit:'',n=performance.now(),two=L2&&L2.k===k&&n-L2.n<420&&Math.hypot(e.clientX-L2.x,e.clientY-L2.y)<14;L2=two?null:{k,n,x:e.clientX,y:e.clientY};
     if(!two||exporting||bz()||!items.length)return;e.preventDefault();const X=(e.clientX-tr.getBoundingClientRect().left)/trK()+tr.scrollLeft;const f=ev=>{if(ev.pointerId!==e.pointerId)return;window.removeEventListener('pointerup',f);setTimeout(()=>k?window.arnoTit.apri(k):window.arnoTit.nuovo(qF(Math.max(0,Math.min(totalDur()-.5,xToTe(X))))),0);};window.addEventListener('pointerup',f);});})();
+
+/* doppio clic (o doppio tocco) su un elemento delle tracce sopra: si apre la sua pagina Effetti */
+(function(){const vl=$('vlane');if(!vl)return;let L=null;
+  vl.addEventListener('pointerdown',e=>{if(e.button>0)return;const el=e.target.closest&&e.target.closest('.oclip');if(!el||e.target.closest('.trim,.opt,.oxf,.oxo,.oxq')){L=null;return;}
+    const id=+el.dataset.oid,n=performance.now(),two=L&&L.id===id&&n-L.n<450&&Math.hypot(e.clientX-L.x,e.clientY-L.y)<14;L=two?null:{id,n,x:e.clientX,y:e.clientY};if(!two||exporting)return;
+    const x0=e.clientX,y0=e.clientY,f=ev=>{if(ev.pointerId!==e.pointerId)return;window.removeEventListener('pointerup',f,true);if(Math.hypot(ev.clientX-x0,ev.clientY-y0)>8)return;
+      setTimeout(()=>{const c=ovl.find(q=>q.id===id);if(!c||exporting)return;if(selOvl!==id){selOvl=id;selId=selMusic=null;if(typeof render==='function')render();}if(window.arnoFx)window.arnoFx.open();},0);};
+    window.addEventListener('pointerup',f,true);},true);})();
 
 /* ---------- linea verde delle clip del montaggio: i due punti (livello e dissolvenza) e la linea intera (livello) ---------- */
 (function(){const ln=$('lane');if(!ln)return;let Z=null,N=null;const cl=el=>items.find(x=>x.id===+el.dataset.id);
@@ -6000,7 +6022,7 @@ const film=(function(){if(!PAG||!window.createImageBitmap)return null;
     [...F.keys()].forEach(m=>{if(!media.includes(m)){if(W)W.postMessage({cmd:'drop',key:m.mid});F.delete(m);}});}
   let kt=0;function kick(){clearTimeout(kt);kt=setTimeout(()=>{ALL().forEach(c=>{if(c.type!=='vid')return;const r=rec(c.media),n=need(c.media,r).length;if(n>total(c.media,r)*.6+1&&r.sig!==sig(c.media)){r.tries=0;}r.sig=sig(c.media);});work();},900);}
   const sig=m=>ALL().filter(c=>c.media===m).map(c=>(c.tin||0).toFixed(1)+'-'+(c.dur*spd(c)).toFixed(1)).join();
-  return {draw,pick,ref,paint,kick,stop(){late=false;off=false;},vIndex,get how(){const a=[...F.values()];return a.some(r=>r.wc)?'diretta':a.length?'in riproduzione'+(wcErr?' ('+wcErr.slice(0,60)+')':''):'';},get pct(){let a=0,z=0;new Set(ALL().filter(c=>c.type==='vid').map(c=>c.media)).forEach(m=>{const r=rec(m),t=total(m,r);z+=t;a+=r.ok?t:Math.min(t,Math.max(0,t-need(m,r).length));});return z?Math.round(a/z*100):0;},get off(){return off;},clear(){if(W)F.forEach((r,m)=>W.postMessage({cmd:'drop',key:m.mid}));F.clear();BM.forEach(b=>{try{b.close();}catch(e){}});BM.clear();st('readwrite',s=>s.clear()).catch(()=>{});kick();},info:()=>[...F].map(([m,r])=>[m.name,r.n,total(m,r),r.tries,[...r.b].reduce((a,b)=>a+(b?b.size:0),0)]),get running(){return run;}};})();
+  return {draw,pick,ref,paint,kick,blob(m,t){const r=F.get(m);if(!r||!r.n)return null;const j=near(r.b,Math.max(0,Math.round(t/r.step)),Math.ceil(1.5/r.step));return j<0?null:r.b[j];},stop(){late=false;off=false;},vIndex,get how(){const a=[...F.values()];return a.some(r=>r.wc)?'diretta':a.length?'in riproduzione'+(wcErr?' ('+wcErr.slice(0,60)+')':''):'';},get pct(){let a=0,z=0;new Set(ALL().filter(c=>c.type==='vid').map(c=>c.media)).forEach(m=>{const r=rec(m),t=total(m,r);z+=t;a+=r.ok?t:Math.min(t,Math.max(0,t-need(m,r).length));});return z?Math.round(a/z*100):0;},get off(){return off;},clear(){if(W)F.forEach((r,m)=>W.postMessage({cmd:'drop',key:m.mid}));F.clear();BM.forEach(b=>{try{b.close();}catch(e){}});BM.clear();st('readwrite',s=>s.clear()).catch(()=>{});kick();},info:()=>[...F].map(([m,r])=>[m.name,r.n,total(m,r),r.tries,[...r.b].reduce((a,b)=>a+(b?b.size:0),0)]),get running(){return run;}};})();
 /* ---------- traccia video sopra: immagini in sovrapposizione, sempre mute ----------
    Durante play ed esportazione due lettori muti seguono il tempo della timeline (uno suona, l'altro prepara la clip dopo).
    A segno fermo si mostra una copia verificata del fotogramma esatto; mentre il segno scorre, la pellicola. */
