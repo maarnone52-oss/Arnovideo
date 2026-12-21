@@ -118,7 +118,7 @@ button{font:inherit;color:var(--text);cursor:pointer}
 .tclip .txq{position:absolute;left:7px;bottom:0;height:22px;min-width:22px;z-index:10;touch-action:none;cursor:ew-resize;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font:700 11px "SF Mono",Menlo,monospace;color:#fff;background:rgba(0,0,0,.7);border-top:1px solid #8a93ef;border-right:1px solid #8a93ef;border-radius:0 6px 0 5px}.tclip .txq[hidden]{display:none}.tclip .txf:not(.on){z-index:10!important}.tclip .txq:hover,.tclip .txo:hover,.tclip .txf:not(.on):hover{background:#8a93ef!important;color:#1b0b16!important}html.mixm .tclip .txq{display:none!important}
 @media (pointer:coarse){.tclip .txq{left:14px;height:32px;min-width:34px;font-size:15px}}html.pag .tclip .txq{height:min(28px,var(--hL) - 4px)}html.tema .tclip .txq{border-color:rgba(138,147,239,.65)}
 .tclip.sel{border-color:#fff;box-shadow:0 0 0 2px #46ff7a}
-:is(.tclip,.oclip) .trim{bottom:50%!important;height:auto!important}:is(.tclip,.oclip) .trim::before{max-height:40%}
+:is(.tclip,.oclip) .trim{bottom:50%!important;height:auto!important}.oclip.amb .trim,.oclip:has(.oxo[hidden]) .trim.r,.oclip:has(.oxf[hidden]):has(.oxq[hidden]) .trim.l{bottom:0!important}.oclip.amb .opt{width:14px!important;height:14px!important;margin:-7px 0 0 -7px!important}.oclip.amb .opt::after{left:3px!important;top:3px!important;width:8px!important;height:8px!important}:is(.tclip,.oclip) .trim::before{max-height:40%}
 .tclip .txf:not(.on),.tclip .txq,.tclip .txo,.oclip .oxf:not(.on),.oclip .oxq,.oclip .oxo{position:absolute!important;top:50%!important;bottom:0!important;height:auto!important;width:12px!important;min-width:0!important;padding:0!important;border:0!important;font-size:0!important;color:transparent!important;background:rgba(138,147,239,.5)!important;box-shadow:inset 0 0 0 1px rgba(138,147,239,.9);z-index:11!important;cursor:ew-resize;touch-action:none}
 .tclip .txf:not(.on),.tclip .txq,.oclip .oxf:not(.on),.oclip .oxq{left:0!important;right:auto!important;border-radius:0 0 0 5px!important}.tclip .txo,.oclip .oxo{right:0!important;left:auto!important;border-radius:0 0 5px 0!important}
 .tclip .txf:not(.on):hover,.tclip .txq:hover,.tclip .txo:hover,.oclip .oxf:not(.on):hover,.oclip .oxq:hover,.oclip .oxo:hover{background:#8a93ef!important}
@@ -1839,7 +1839,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.74.0';
+const VERSION='2.75.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -4467,8 +4467,16 @@ function titDone(){titRev++;scheduleSave();renderTit();if(window.arnoTit)window.
       const k=items.indexOf(c),[a,b]=vR(c),s=startOf(k);N.t=Math.max(s+a,Math.min(s+c.dur-Math.max(b,F1),playT));}
     const top=Math.max(N.a,N.b);let d=N.M.v(N.M.y(top)+(e.clientY-N.sy)/trK())-top;if(top+d>.95)d=1-top;else if(top+d<.04)d=-top;else d=Math.round((top+d)*100)/100-top;const q=v=>Math.round(Math.max(0,Math.min(1,v+d))*100)/100;c.vo=q(N.a);c.vo2=q(N.b);
     layEnv();if(!N.live)showFrame(Math.min(totalDur(),N.t));const t=$('trimTip'),P=v=>Math.round(v*100)+'%';t.hidden=false;t.textContent='livello '+P(c.vo)+(Math.abs(c.vo-c.vo2)>.004?' → '+P(c.vo2):'');placeTip(t,e.clientX);});
-  ['pointerup','pointercancel'].forEach(n=>window.addEventListener(n,e=>{if(!N||e.pointerId!==N.id||!e.isTrusted)return;const m=N;N=null;if(!m.mv)return;m.el.classList.remove('lnon');$('trimTip').hidden=true;scheduleSave();renderSel();}));
+  ['pointerup','pointercancel'].forEach(n=>window.addEventListener(n,e=>{if(!N||e.pointerId!==N.id||!e.isTrusted&&!e.__up)return;const m=N;N=null;if(!m.mv)return;m.el.classList.remove('lnon');$('trimTip').hidden=true;scheduleSave();renderSel();}));
 })();
+/* presa del mouse persa: un movimento senza tasto premuto chiude la presa rimasta aperta, con un «pointerup» per chi la stava seguendo */
+(function(){let dn=null;
+  window.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')dn={id:e.pointerId,t:e.target};},true);
+  const off=e=>{if(dn&&e.pointerId===dn.id)dn=null;};window.addEventListener('pointerup',off,true);window.addEventListener('pointercancel',off,true);
+  window.addEventListener('pointermove',e=>{if(!dn||e.pointerType!=='mouse'||e.buttons||e.pointerId!==dn.id)return;const t=dn.t;dn=null;
+    const u=new PointerEvent('pointerup',{bubbles:true,cancelable:true,composed:true,pointerId:e.pointerId,pointerType:'mouse',isPrimary:true,clientX:e.clientX,clientY:e.clientY,button:0,buttons:0});u.__up=true;
+    (t&&t.isConnected?t:window).dispatchEvent(u);},true);
+  window.addEventListener('blur',()=>{if(!dn)return;const t=dn.t,id=dn.id;dn=null;const u=new PointerEvent('pointercancel',{bubbles:true,pointerId:id,pointerType:'mouse'});u.__up=true;(t&&t.isConnected?t:window).dispatchEvent(u);});})();
 /* ---------- traccia video sopra: selezione, spostamento e tagli ---------- */
 (function(){const vl=$('vlane');if(!vl)return;let g=null,X=null;
   // i due punti della trasparenza: in su e in giù il livello, verso il centro la dissolvenza
