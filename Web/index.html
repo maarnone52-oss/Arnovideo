@@ -1839,7 +1839,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.75.0';
+const VERSION='2.76.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -7393,7 +7393,7 @@ $('frameBtn').onclick=async()=>{
     await stopPlay();
     const bk=inBlack(playT),L=bk?{i:items.length,off:0}:locate(playT),c=bk?(()=>{const o=outSize(),q=document.createElement('canvas');q.width=o.w;q.height=o.h;const y=q.getContext('2d');y.fillStyle='#000';y.fillRect(0,0,o.w,o.h);return {type:'img',el:q,w:o.w,h:o.h,dur:1,name:'nero',media:{}};})():items[L.i],png=$('frameFmt').value==='png';
     setStatus('Preparo il fotogramma…');
-    let cv=document.createElement('canvas');let v=null,t=0;const tmp=[],TT=playT;
+    let cv=document.createElement('canvas');let v=null,t=0,miss=0;const tmp=[],TT=playT;
     // porta un video al fotogramma giusto (offset nella clip) e lo restituisce pronto da disegnare
     const grab=async(cl,off)=>{const vv=makeVideo();vv.muted=true;vv.src=cl.url;tmp.push(vv);
       await once(vv,'loadedmetadata',20000);if(vv.readyState<2){try{await once(vv,'loadeddata',5000);}catch(e){}}
@@ -7402,6 +7402,9 @@ $('frameBtn').onclick=async()=>{
       if(vv.requestVideoFrameCallback)await Promise.race([new Promise(r=>vv.requestVideoFrameCallback(()=>r())),sleep(400)]);
       else await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
       if(vv.readyState<2||!vv.videoWidth)throw new Error('il fotogramma non è disponibile');
+      let ref=null;try{ref=film&&cl.media?await film.ref(cl.media,tt):null;}catch(e){}if(ref)ref=ref.slice();
+      if(ref){let ok=false;for(let k=0;k<6;k++){if(prDiff(probe(vv),ref)<26){ok=true;break;}vv.currentTime=Math.max(.001,tt+(k%2?-1:1)*.004*(1+(k>>1)));try{await once(vv,'seeked',2000);}catch(e){}
+          if(vv.requestVideoFrameCallback)await Promise.race([new Promise(r=>vv.requestVideoFrameCallback(()=>r())),sleep(300)]);await sleep(80);}if(!ok)miss++;}
       return {v:vv,t:tt};};
     // dentro una dissolvenza: il fotogramma è la sovrapposizione che si vede sulla timeline
     const nI=items[L.i+1],xf=nI?xfOf(L.i+1):0,inX=xf>0&&L.off>=c.dur-xf;
@@ -7422,6 +7425,8 @@ $('frameBtn').onclick=async()=>{
       if(Math.abs(cv.width/cv.height-o.w/o.h)>.01){const k=document.createElement('canvas');k.width=o.w;k.height=o.h;const y=k.getContext('2d');y.fillStyle='#000';y.fillRect(0,0,o.w,o.h);drawFit(y,cv,cv.width,cv.height,o.w,o.h,$('fit').value);cv=k;}   // i titoli stanno nell'inquadratura del video finale
       if(oA.length){const Q=new Map();for(const oc of oA){if(oc.type==='img')Q.set(oc,{el:oc.el,w:oc.w,h:oc.h});else{const g=await grab(oc,TT-oc.start),k=document.createElement('canvas');k.width=g.v.videoWidth;k.height=g.v.videoHeight;k.getContext('2d').drawImage(g.v,0,0);Q.set(oc,{el:k,w:k.width,h:k.height});}}drawOvl(cv.getContext('2d'),TT,cv.width,cv.height,c=>Q.get(c));}
       drawTitles(cv.getContext('2d'),TT,cv.width,cv.height);}
+    // se il video non è arrivato al fotogramma giusto si salva quello che si vede nello schermo master (filmato, tracce sopra e titoli)
+    if(miss){const R=$('cv2').getBoundingClientRect(),m=$('cv');if(R.width&&m.width){showFrame(TT);await sleep(500);const k=document.createElement('canvas');k.width=m.width;k.height=m.height;vfComp(k.getContext('2d'),k.width,k.height,R,m);cv=k;}}
     const blob=await new Promise((res,rej)=>{try{cv.toBlob(b=>b?res(b):rej(new Error('immagine non creata')),png?'image/png':'image/jpeg',0.95);}catch(e){rej(e);}});
     tmp.forEach(vv=>{vv.removeAttribute('src');vv.load();vv.remove();});
     const base=c.name.replace(/\.[^.]+$/,'').replace(/[^\w\-À-ÿ ]+/g,'_').slice(0,40);
