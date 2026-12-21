@@ -769,6 +769,20 @@ html.pag .tclip .tiles i{background-size:auto 100%}html.pag.lowV .tclip .tgrip{t
 html.pag #alane{top:var(--yA);height:var(--hA)}html.pag #alane .aclip{height:var(--hA)}html.pag #alane .aclip.none::after{top:calc(50% - 6px)}html.pag #wave{top:var(--yA)}html.pag #mlane{top:var(--yM);height:var(--hM)}html.pag .mclip{height:var(--hM)}html.pag .mclip .trim::before,html.pag .oclip .trim::before{top:20%;height:60%;max-height:16px}html.pag #kzone{top:calc(264px + var(--hX))}
 html.pag.lowA .mclip .mname{top:-2px}html.pag.lowA .mclip .mvol{bottom:-1px}html.pag.lowA #alane .atrim::before{top:2px;bottom:2px}
 #tkRow{position:relative;flex:none;padding-left:17px}
+#vfBtn{display:none}
+html.mac.pag #vfBtn{display:block;position:absolute;z-index:6;left:calc(50% - var(--sw,300px) / 2 + 62px);top:calc(var(--sh,169px) - 31px);height:26px;min-width:30px;padding:0 8px;border:0;border-radius:7px;background:rgba(20,22,26,.62);color:#fff;font:700 13px system-ui,sans-serif;cursor:pointer}
+html.mac.pag.wide #vfBtn{left:62px}html.mac.pag #vfBtn.on{background:#8a93ef;color:#0b0d1a}#mirrorBox.tagli #vfBtn{display:none}html.hdm #vfBtn{display:none!important}
+#vfWin{position:fixed;z-index:850;display:flex;flex-direction:column;box-sizing:border-box;padding:0 6px 6px;border-radius:12px;background:#15171c;box-shadow:0 16px 50px rgba(0,0,0,.7),0 0 0 1px rgba(138,147,239,.55)}
+#vfWin[hidden]{display:none}
+#vfWin .vfH{flex:none;display:flex;align-items:center;gap:6px;height:30px;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
+#vfWin .vfH b{flex:1;font:700 12px -apple-system,system-ui,sans-serif;color:#c9ceff}
+#vfWin button{height:22px;padding:0 8px;border:0;border-radius:6px;background:#2a2e38;color:#e8eaee;font:600 11.5px -apple-system,system-ui,sans-serif;cursor:pointer}
+#vfWin button:hover{background:#8a93ef;color:#0b0d1a}
+#vfWin canvas{flex:1 1 auto;min-height:0;width:100%;background:#000;border-radius:6px;object-fit:contain;cursor:pointer}
+#vfWin .vfT{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;height:30px;margin-top:6px}
+#vfWin .vfT [data-v=play]{min-width:46px;background:#ffb21e;color:#1a1200}
+#vfWin #vfClock{margin-left:10px;font:600 12px ui-monospace,Menlo,monospace;color:#aab0bb}
+#vfWin .vfG{position:absolute;right:0;bottom:0;width:22px;height:22px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 50%,#8a93ef 50%,#8a93ef 58%,transparent 58%,transparent 70%,#8a93ef 70%,#8a93ef 78%,transparent 78%);border-radius:0 0 12px 0}
 #tlDiv{display:none;position:absolute;left:40px;right:0;top:-11px;height:12px;cursor:ns-resize;z-index:6;touch-action:none}
 #tlDiv::after{content:'';position:absolute;left:50%;top:4px;width:70px;height:4px;margin-left:-35px;border-radius:2px;background:rgba(255,255,255,.22);transition:background .15s}
 #tlDiv:hover::after,#tlDiv.on::after{background:#8a93ef;width:110px;margin-left:-55px}
@@ -1795,7 +1809,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.66.0';
+const VERSION='2.67.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -3083,6 +3097,44 @@ function queueStrips(){media.forEach(it=>{if(it.type==='vid'&&!it.thumb&&!stripQ
 function isBlack(url){return new Promise(r=>{const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=32;c.height=18;const x=c.getContext('2d');x.drawImage(im,0,0,32,18);
   const d=x.getImageData(0,0,32,18).data;let mx=0;for(let i=0;i<d.length;i+=4){const l=d[i]+d[i+1]+d[i+2];if(l>mx)mx=l;}r(mx<12);}catch(e){r(false);}};im.onerror=()=>r(false);im.src=url;});}
 
+
+/* ---------- video staccato (Mac): una finestra mobile sopra l'app, oppure una finestra a parte per un secondo schermo ---------- */
+const VF={el:null,pop:null,pc:null,ver:-1,raf:0};
+function vfOn(){return !!(VF.el&&!VF.el.hidden);}
+function vfSt(){let o={};try{o=JSON.parse(localStorage.getItem('arnovideo-vf'))||{};}catch(e){}return o;}
+function vfSave(){const e=VF.el;if(!e)return;try{localStorage.setItem('arnovideo-vf',JSON.stringify({x:e.offsetLeft,y:e.offsetTop,w:e.offsetWidth}));}catch(_){}}
+function vfAr(){const c=$('cv');return c.width/Math.max(1,c.height);}
+function vfSize(w,x,y){const e=VF.el,bar=e.querySelector('.vfH').offsetHeight+e.querySelector('.vfT').offsetHeight+12;w=Math.max(240,Math.min(innerWidth-8,w));let h=w/vfAr()+bar;if(h>innerHeight-8){h=innerHeight-8;w=(h-bar)*vfAr();}
+  e.style.width=Math.round(w)+'px';e.style.height=Math.round(h)+'px';if(x!==undefined){e.style.left=Math.round(Math.max(0,Math.min(innerWidth-w,x)))+'px';e.style.top=Math.round(Math.max(0,Math.min(innerHeight-h,y)))+'px';}}
+function vfDraw(){VF.raf=requestAnimationFrame(vfDraw);const on=vfOn(),po=VF.pop&&!VF.pop.closed;if(!on&&!po){cancelAnimationFrame(VF.raf);VF.raf=0;return;}
+  if(VF.ver===cvVer&&!playing)return;VF.ver=cvVer;const cv=$('cv');
+  const put=(c,W,H)=>{const d=Math.min(2,window.devicePixelRatio||1),w=Math.max(2,Math.min(1920,Math.round(W*d))),h=Math.max(2,Math.round(w/vfAr()));if(c.width!==w||c.height!==h){c.width=w;c.height=h;}try{c.getContext('2d').drawImage(cv,0,0,w,h);}catch(e){}};
+  if(on){const c=$('cvF');put(c,c.clientWidth||640,c.clientHeight);}
+  if(po){const c=VF.pc;put(c,VF.pop.innerWidth,VF.pop.innerHeight);}
+  const t=$('vfClock');if(t){const v=fmtTC(playT);if(t.textContent!==v)t.textContent=v;}const b=VF.el&&VF.el.querySelector('[data-v=play]');if(b){const v=playing?'❚❚':'▶︎';if(b.textContent!==v)b.textContent=v;}}
+function vfRun(){VF.ver=-1;if(!VF.raf)VF.raf=requestAnimationFrame(vfDraw);}
+function vfPop(){if(VF.pop&&!VF.pop.closed){VF.pop.focus();return;}
+  let w=null;try{w=window.open('','arnocutVideo','popup,width=960,height=560');}catch(e){}
+  if(!w){setStatus('Qui non si può aprire una finestra a parte: usa la finestra mobile.',true);return;}
+  const d=w.document;d.title='ARNOCUT · video';d.body.innerHTML='';d.body.style.cssText='margin:0;background:#000;height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer';
+  const c=d.createElement('canvas');c.style.cssText='max-width:100%;max-height:100%;object-fit:contain;width:100%;height:100%';d.body.appendChild(c);
+  const h=d.createElement('div');h.textContent='Doppio clic: schermo intero · spazio: play/pausa';h.style.cssText='position:fixed;left:10px;bottom:8px;font:12px -apple-system,sans-serif;color:rgba(255,255,255,.55);transition:opacity 1s';d.body.appendChild(h);setTimeout(()=>{h.style.opacity='0';},3500);
+  c.addEventListener('click',()=>$('play2').click());c.addEventListener('dblclick',()=>{try{d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen();}catch(e){}});
+  w.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();$('play2').click();}else if(e.key==='ArrowLeft')$('frBack').click();else if(e.key==='ArrowRight')$('frFwd').click();});
+  VF.pop=w;VF.pc=c;vfRun();setStatus('Video in una finestra a parte: portala sull\u2019altro schermo.');}
+function vfOpen(on){if(!VF.el){const e=VF.el=document.createElement('div');e.id='vfWin';e.hidden=true;
+    e.innerHTML='<div class="vfH"><b>⠿ Video</b><button type="button" data-v="pop" title="Apri il video in una finestra a parte, da portare su un secondo schermo">⧉ Altro schermo</button><button type="button" data-v="x" title="Riaggancia il video">✕</button></div><canvas id="cvF"></canvas><div class="vfT"><button type="button" data-v="b" aria-label="Indietro di un fotogramma">◀︎ fot</button><button type="button" data-v="play" aria-label="Riproduci o pausa">▶︎</button><button type="button" data-v="f" aria-label="Avanti di un fotogramma">fot ▶︎</button><span id="vfClock"></span></div><i class="vfG" title="Trascina: più grande o più piccolo"></i>';
+    document.body.appendChild(e);
+    e.addEventListener('click',ev=>{const b=ev.target.closest('[data-v]');if(!b)return;const v=b.dataset.v;if(v==='x')vfOpen(false);else if(v==='pop')vfPop();else if(v==='play')$('play2').click();else if(v==='b')$('frBack').click();else if(v==='f')$('frFwd').click();});
+    $('cvF').addEventListener('click',()=>$('play2').click());
+    let g=null;const H=e.querySelector('.vfH'),G=e.querySelector('.vfG');
+    H.addEventListener('pointerdown',ev=>{if(ev.target.closest('button'))return;ev.preventDefault();g={m:'m',id:ev.pointerId,x:ev.clientX,y:ev.clientY,l:e.offsetLeft,t:e.offsetTop};try{H.setPointerCapture(ev.pointerId);}catch(_){}});
+    G.addEventListener('pointerdown',ev=>{ev.preventDefault();g={m:'r',id:ev.pointerId,x:ev.clientX,w:e.offsetWidth};try{G.setPointerCapture(ev.pointerId);}catch(_){}});
+    const mv=ev=>{if(!g||ev.pointerId!==g.id)return;if(g.m==='m'){e.style.left=Math.max(0,Math.min(innerWidth-e.offsetWidth,g.l+ev.clientX-g.x))+'px';e.style.top=Math.max(0,Math.min(innerHeight-e.offsetHeight,g.t+ev.clientY-g.y))+'px';}else{vfSize(g.w+ev.clientX-g.x);vfRun();}};
+    const up=ev=>{if(!g||ev.pointerId!==g.id)return;g=null;vfSave();};[H,G].forEach(x=>{x.addEventListener('pointermove',mv);x.addEventListener('pointerup',up);x.addEventListener('pointercancel',up);});
+    window.addEventListener('resize',()=>{if(vfOn())vfSize(e.offsetWidth,e.offsetLeft,e.offsetTop);});}
+  const e=VF.el;if(!on&&!e.hidden)vfSave();e.hidden=!on;document.documentElement.classList.toggle('vfon',on);const b=$('vfBtn');if(b){b.classList.toggle('on',on);b.title=on?'Riaggancia il video':'Stacca il video in una finestra mobile';}
+  if(on){const o=vfSt();vfSize(o.w||Math.min(900,innerWidth*.45),o.x!==undefined?o.x:innerWidth-(o.w||Math.min(900,innerWidth*.45))-30,o.y!==undefined?o.y:60);vfRun();}}
 /* ---------- finestra di anteprima sganciabile e ridimensionabile ---------- */
 const pvs={float:false,x:0,y:0,w:0,h:0};
 try{Object.assign(pvs,JSON.parse(localStorage.getItem('arnovideo-anteprima'))||{});}catch(e){}
@@ -3524,7 +3576,7 @@ if(PAG)(function(){
     const mh=DOCK?Math.max(70,h-(root.classList.contains('nx')?146:120)):Math.max(90,Math.min(big?240:190,$('pgM').clientHeight-175));
     {const c=$('cvE'),pe=$('pgE'),side=pe.clientWidth>pe.clientHeight,rest=[...ex.children].filter(e=>e.id!=='exTop'&&!e.classList.contains('help')).reduce((a,e)=>a+e.offsetHeight+8,0)+$('exInfo').offsetHeight+$('exIO').offsetHeight+6+64;
       const nx=root.classList.contains('nx'),mw=side?nx?W-318:W*.36:W,eh=Math.max(64,Math.min(side?pe.clientHeight-(nx?84:116)-$('exIO').offsetHeight:pe.clientHeight-rest,mw/ar,nx?(DOCK?innerHeight*.45:2000):big?480:440));c.style.width=Math.floor(eh*ar)+'px';c.style.height=Math.floor(eh)+'px';$('exIO').style.width=Math.floor(Math.max(eh*ar,Math.min(mw,W-6,460)))+'px';}
-    const fh=()=>{if(!fv)return;const b=$('fxBox');if(DOCK){{const A=rk.clientWidth-w-ctl.offsetWidth-82,L=Math.max(118,Math.min(250,A*.33));root.style.setProperty('--fb',Math.round(Math.max(236,Math.min(640,A-L)))+'px');root.classList.toggle('fb1',A-L>=430);}root.style.setProperty('--fxo',Math.round(b.getBoundingClientRect().top-$('mirrorBox').getBoundingClientRect().top)+'px');}const q=Math.floor(H-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-(b.getBoundingClientRect().top-rk.getBoundingClientRect().top)-8);b.style.height=Math.max(120,q)+'px';};
+    const fh=()=>{if(!fv)return;const b=$('fxBox');if(DOCK){{const A=rk.clientWidth-w-ctl.offsetWidth-82,L=Math.max(118,Math.min(250,A*.33));root.style.setProperty('--fb',Math.round(Math.max(236,Math.min(tlCls()==='c'?640:1100,A-L)))+'px');root.classList.toggle('fb1',A-L>=430);}root.style.setProperty('--fxo',Math.round(b.getBoundingClientRect().top-$('mirrorBox').getBoundingClientRect().top)+'px');}const q=Math.floor(H-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-(b.getBoundingClientRect().top-rk.getBoundingClientRect().top)-8);b.style.height=Math.max(120,q)+'px';};
     const nk=[w,h,k.toFixed(2),W,mh,mx,fv].join();if(nk===key){fh();return;}key=nk;
     root.style.setProperty('--sw',w+'px');root.style.setProperty('--cw',(wide?w:Math.max(w,Math.min(W,Math.floor(2*(h-60)*ar+14))))+'px');   // vista Tagli: può essere più larga dello schermo, così i video verticali si vedono meglio
     root.style.setProperty('--sh',h+'px');root.style.setProperty('--tk',k.toFixed(2));
@@ -3539,6 +3591,7 @@ if(PAG)(function(){
      Tocco = play/pausa e comandi per qualche secondo; dito a destra o a sinistra = scorre il tempo. */
   {const T=document.createElement('div');T.id='hdT';T.innerHTML='<div id="hdM"></div><div id="hdC"><div><button type="button" data-h="x" aria-label="Chiudi l’uscita HDMI">✕</button></div><div><button type="button" data-h="start" aria-label="Torna all’inizio">⏮︎</button><button type="button" data-h="play" aria-label="Riproduci o pausa">▶︎</button></div></div>';document.body.appendChild(T);
     const b=document.createElement('button');b.id='hdBtn';b.type='button';b.textContent='HDMI';b.setAttribute('aria-label','Uscita HDMI: solo il Master a schermo intero');mb.appendChild(b);b.onclick=()=>hd(true);
+    if(DOCK){const v=document.createElement('button');v.id='vfBtn';v.type='button';v.textContent='⧉';v.title='Stacca il video in una finestra mobile';v.setAttribute('aria-label','Stacca il video');mb.appendChild(v);v.onclick=()=>vfOpen(!vfOn());}
     let tm=0,g=null,lock=null;const ui=ms=>{T.classList.add('ui');T.classList.toggle('tip',!!ms);T.querySelector('[data-h=play]').textContent=playing?'❚❚':'▶︎';clearTimeout(tm);tm=setTimeout(()=>T.classList.remove('ui'),ms||2500);};
     const msg=()=>{$('hdM').textContent=innerWidth<innerHeight?'Gira il dispositivo in orizzontale per riempire il monitor':'Tocca: play/pausa · Trascina: scorri il tempo';};
     const keepOn=async()=>{try{if(hdOn&&!document.hidden&&navigator.wakeLock&&(!lock||lock.released))lock=await navigator.wakeLock.request('screen');}catch(e){}};document.addEventListener('visibilitychange',keepOn);
