@@ -1850,7 +1850,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.80.0';
+const VERSION='2.81.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -2567,6 +2567,8 @@ const ALB=(()=>{const P=Math.PI,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),ez=k=>k*k*
     else{for(let y=0;y<h;y+=3){g.fillStyle='rgba(255,255,255,'+(.02+Math.random()*.03).toFixed(3)+')';g.fillRect(0,y,w,1);}for(let x=0;x<w;x+=3){g.fillStyle='rgba(0,0,0,'+(.03+Math.random()*.04).toFixed(3)+')';g.fillRect(x,0,1,h);}g.fillStyle='rgba(255,255,255,.12)';g.fillRect(w*.12,h*.62,w*.76,2);}
     g.fillStyle=S.covTx;g.textAlign='center';const fs=Math.round(w*(st==='ant'?.085:.07));g.font=(st==='ant'?'italic 600 ':'300 ')+fs+'px '+(st==='ant'?'Georgia,"Times New Roman",serif':'-apple-system,Helvetica,Arial,sans-serif');
     if(st==='mod')g.letterSpacing='4px';wrap(g,title,w/2,st==='ant'?h*.42:h*.56,w*.72,fs*1.25,3);return c;});}
+  function endInCv(st){return once('ei'+st,()=>{const S=STY[st],e=endCv(st),W=512,H=Math.round(W*(PH+2*MG)/(PW+MG)),c=mk(W,H),g=c.getContext('2d');g.drawImage(solidCv(S.board),0,0,W,H);noise(g,W,H,.05,3000);
+    const bx=Math.round(W*MG/(PW+MG)),by=Math.round(H*MG/(PH+2*MG));g.drawImage(e,bx,by,W-bx,H-2*by);return c;});}
   function endCv(st){return once('en'+st,()=>{const S=STY[st],c=mk(256,358),g=c.getContext('2d');g.fillStyle=S.end;g.fillRect(0,0,256,358);
     if(st==='ant'){g.strokeStyle='rgba(230,190,110,.35)';g.lineWidth=1.2;for(let y=0;y<358;y+=26)for(let x=(y/26%2)*13;x<256;x+=26){g.beginPath();g.arc(x,y,7,0,7);g.stroke();g.beginPath();g.moveTo(x-5,y);g.lineTo(x+5,y);g.stroke();}}else noise(g,256,358,.04,4000);return c;});}
   function tableCv(st){return once('tb'+st,()=>{const c=mk(512,512),g=c.getContext('2d');if(st==='ant'){for(let i=0;i<8;i++){const y=i*64;g.fillStyle=['#5b3b22','#62402a','#55361f','#5e3d25'][i%4];g.fillRect(0,y,512,64);for(let k=0;k<70;k++){g.strokeStyle='rgba(20,10,0,'+(Math.random()*.25).toFixed(2)+')';g.beginPath();const yy=y+Math.random()*64;g.moveTo(0,yy);g.bezierCurveTo(170,yy+Math.random()*8-4,340,yy+Math.random()*8-4,512,yy);g.stroke();}g.fillStyle='rgba(0,0,0,.45)';g.fillRect(0,y,512,2);}}
@@ -2613,7 +2615,7 @@ const ALB=(()=>{const P=Math.PI,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),ez=k=>k*k*
     const plane=(tf,C,Uv,Vv,N,uv,mode)=>{bind(tf);gl.uniform1f(U.mode,mode||1);gl.uniformMatrix4fv(U.M,false,plM(C,Uv,Vv,N));gl.uniform4fv(U.uvR,uv||[0,0,1,1]);gl.bindBuffer(gl.ARRAY_BUFFER,bq);gl.vertexAttribPointer(ag,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,6);};
     const box=(tTop,tSide,x0,x1,y0,y1,z0,z1)=>{const cx=(x0+x1)/2,cz=(z0+z1)/2,cy=(y0+y1)/2,X=x1-x0,Y=y1-y0,Z=z1-z0;if(Y<=1e-5)return;
       if(tTop)plane(tTop,[cx,y1,cz],[X,0,0],[0,0,Z],[0,1,0]);plane(tSide,[x1,cy,cz],[0,Y,0],[0,0,Z],[1,0,0]);plane(tSide,[x0,cy,cz],[0,Y,0],[0,0,Z],[-1,0,0]);plane(tSide,[cx,cy,z1],[X,0,0],[0,Y,0],[0,0,1]);plane(tSide,[cx,cy,z0],[X,0,0],[0,Y,0],[0,0,-1]);};
-    const sheet=(tF,tB,th0,kb,y0,sc,xo)=>{bind(tF,tB);gl.uniform1f(U.mode,0);gl.uniform1f(U.th0,th0);gl.uniform1f(U.kb,kb);gl.uniform1f(U.y0,y0);gl.uniform1f(U.Wd,PW*sc);gl.uniform1f(U.Hd,PH*sc);gl.uniform1f(U.xo,xo||0);gl.bindBuffer(gl.ARRAY_BUFFER,bg);gl.vertexAttribPointer(ag,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,nG);};
+    const sheet=(tF,tB,th0,kb,y0,sc,xo,hd)=>{bind(tF,tB);gl.uniform1f(U.mode,0);gl.uniform1f(U.th0,th0);gl.uniform1f(U.kb,kb);gl.uniform1f(U.y0,y0);gl.uniform1f(U.Wd,PW*sc);gl.uniform1f(U.Hd,hd||PH*sc);gl.uniform1f(U.xo,xo||0);gl.bindBuffer(gl.ARRAY_BUFFER,bg);gl.vertexAttribPointer(ag,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,nG);};
     // tavolo e ombra
     plane(tex('tab'+st,tableCv(st),true,0),[0,-.0005,0],[40,0,0],[0,0,40],[0,1,0],[0,0,26,26],2);
     gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);const xl=s.p<1?-.05:-PW-MG-.1,xr=s.p>Lt-1?.05:PW+MG+.1;plane(tex('sha',shadowCv(),false,0),[(xl+xr)/2+.04,.0004,.06],[(xr-xl)*1.25,0,0],[0,0,(PH+MG*2)*1.3],[0,1,0]);gl.depthMask(true);gl.disable(gl.BLEND);
@@ -2629,7 +2631,7 @@ const ALB=(()=>{const P=Math.PI,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),ez=k=>k*k*
     if(s.j+1<Lt){const fc=face(A,s.j+1,false);plane(ftex(fc),[PW/2,yR+.0003,0],[PW,0,0],[0,0,PH],[0,1,0]);}
     // il foglio che si gira (o la copertina): curvo mentre gira, la punta resta indietro
     if(s.j<Lt){const f=s.f,cov=s.j===0,th0=P*ez(f),kb=(cov?.25:1.25)*Math.sin(P*f),y0=(cov?yR+CB*.0:yR+TH)*(1-f)+(Math.max(yL,CB)+TH)*f+(cov?.002:.0006),sc=cov?1:1;
-      if(cov){const t1=tC,t2=tE;sheet(t1,t2,th0,kb,y0+(f<.5?0:0),1+MG/PW*1.2,0);if(f<.001)box(null,tB,0,PW+MG,yR,yR+CB*.6,Z0,Z1);}
+      if(cov){const t1=tC,t2=tex('ein'+st,endInCv(st),false,0);sheet(t1,t2,th0,kb,y0,(PW+MG)/PW,0,PH+2*MG);if(f<.001)box(null,tB,0,PW+MG,yR,yR+CB*.6,Z0,Z1);}
       else sheet(ftex(face(A,s.j,false)),ftex(face(A,s.j,true)),th0,kb,y0,sc,0);}
     const out=x.canvas===cv?null:cv;try{x.drawImage(cv,0,0,w,h);}catch(e){}
     for(const [m,p] of VP)if(tick-p.u>3&&!p.v.paused)try{p.v.pause();}catch(e){}}
