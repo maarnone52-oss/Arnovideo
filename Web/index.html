@@ -769,9 +769,12 @@ html.pag .tclip .tiles i{background-size:auto 100%}html.pag.lowV .tclip .tgrip{t
 html.pag #alane{top:var(--yA);height:var(--hA)}html.pag #alane .aclip{height:var(--hA)}html.pag #alane .aclip.none::after{top:calc(50% - 6px)}html.pag #wave{top:var(--yA)}html.pag #mlane{top:var(--yM);height:var(--hM)}html.pag .mclip{height:var(--hM)}html.pag .mclip .trim::before,html.pag .oclip .trim::before{top:20%;height:60%;max-height:16px}html.pag #kzone{top:calc(264px + var(--hX))}
 html.pag.lowA .mclip .mname{top:-2px}html.pag.lowA .mclip .mvol{bottom:-1px}html.pag.lowA #alane .atrim::before{top:2px;bottom:2px}
 #tkRow{position:relative;flex:none;padding-left:17px}
+@keyframes plBl{50%{background:#2a2006;color:#ffc44d;border-color:#7a5000}}
+html.pag #mirrorBox .mini .btn.play.blink,#vfWin .vfT [data-v=play].blink{animation:plBl 1s steps(1,end) infinite}
+html.pag #mirrorBox .mini .btn.clp{font-family:ui-monospace,Menlo,monospace;letter-spacing:-1px}
 #vfBtn{display:none}
-html.mac.pag #vfBtn{display:block;position:absolute;z-index:6;left:calc(50% - var(--sw,300px) / 2 + 62px);top:calc(var(--sh,169px) - 31px);height:26px;min-width:30px;padding:0 8px;border:0;border-radius:7px;background:rgba(20,22,26,.62);color:#fff;font:700 13px system-ui,sans-serif;cursor:pointer}
-html.mac.pag.wide #vfBtn{left:62px}html.mac.pag #vfBtn.on{background:#8a93ef;color:#0b0d1a}#mirrorBox.tagli #vfBtn{display:none}html.hdm #vfBtn{display:none!important}
+html.mac.pag #vfBtn{display:block;position:absolute;z-index:6;left:calc(50% + var(--sw,300px) / 2 - 78px);top:calc(var(--sh,169px) - 31px);height:26px;min-width:30px;padding:0 8px;border:0;border-radius:7px;background:rgba(20,22,26,.62);color:#fff;font:700 13px system-ui,sans-serif;cursor:pointer}
+html.mac.pag.wide #vfBtn{left:calc(var(--sw,300px) - 78px)}html.mac.pag #vfBtn.on{background:#8a93ef;color:#0b0d1a}#mirrorBox.tagli #vfBtn{display:none}html.hdm #vfBtn{display:none!important}
 #vfWin{position:fixed;z-index:850;display:flex;flex-direction:column;box-sizing:border-box;padding:0 6px 6px;border-radius:12px;background:#15171c;box-shadow:0 16px 50px rgba(0,0,0,.7),0 0 0 1px rgba(138,147,239,.55)}
 #vfWin[hidden]{display:none}
 #vfWin .vfH{flex:none;display:flex;align-items:center;gap:6px;height:30px;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -1640,11 +1643,11 @@ var splashDone=Promise.resolve();
       <aside id="cutWin" hidden aria-label="Tagli: clip che esce e clip che entra"><div class="cutinfo" id="cutInfo"></div>
         <div class="cutpanes"><div class="cutpane"><div class="cutlbl"><b id="cutLk">◀︎ esce</b><span class="cuttc" id="cutLt"></span></div><div class="cutscr"><canvas id="cutL" width="640" height="360"></canvas></div><div class="cutnm" id="cutLn"></div></div><div class="cutpane"><div class="cutlbl"><b id="cutRk">entra ▶︎</b><span class="cuttc" id="cutRt"></span></div><div class="cutscr"><canvas id="cutR" width="640" height="360"></canvas></div><div class="cutnm" id="cutRn"></div></div></div></aside>
       <div class="row c mini">
-        <button class="btn" data-m="prevItem" aria-label="Elemento precedente">⏮&#xFE0E;</button>
-        <button class="btn" data-m="rew" aria-label="Indietro 5 secondi">⏪&#xFE0E;</button>
+        <button class="btn" data-m="home" aria-label="Inizio del montaggio" title="Inizio del montaggio (Home)">⏮&#xFE0E;</button>
+        <button class="btn clp" data-m="cin" aria-label="Inizio della clip" title="Inizio della clip · di nuovo: clip prima (↑)">[◀&#xFE0E;</button>
         <button class="btn play" data-m="play" id="play2" aria-label="Riproduci">▶︎</button>
-        <button class="btn" data-m="ffw" aria-label="Avanti 5 secondi">⏩&#xFE0E;</button>
-        <button class="btn" data-m="nextItem" aria-label="Elemento successivo">⏭&#xFE0E;</button>
+        <button class="btn clp" data-m="cout" aria-label="Fine della clip" title="Fine della clip · di nuovo: clip dopo (↓)">▶&#xFE0E;]</button>
+        <button class="btn" data-m="end" aria-label="Fine del montaggio" title="Fine del montaggio (End)">⏭&#xFE0E;</button>
         <button class="btn" data-m="frame" aria-label="Esporta il fotogramma">📷</button>
         <span class="lcd" id="clock2">0:00.0</span>
         <span class="volrow mon" id="monRow2"><span class="vi" id="monIcon2">🎧</span><span class="fader" id="monFader2" style="width:90px"></span></span>
@@ -1809,7 +1812,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.68.0';
+const VERSION='2.69.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -3114,7 +3117,7 @@ function vfDraw(){VF.raf=requestAnimationFrame(vfDraw);const on=vfOn(),po=VF.pop
     try{if(P){g.fillStyle='#000';g.fillRect(0,0,w,h);if(P[0])vd(g,P[0],w,h,1);if(P[1])vd(g,P[1],w,h,Math.max(0,Math.min(1,P[2])));}else g.drawImage(cv,0,0,w,h);}catch(e){}};
   if(on){const c=$('cvF');put(c,c.clientWidth||640,c.clientHeight);}
   if(po){const c=VF.pc;put(c,VF.pop.innerWidth,VF.pop.innerHeight);}
-  const t=$('vfClock');if(t){const v=fmtTC(playT);if(t.textContent!==v)t.textContent=v;}const b=VF.el&&VF.el.querySelector('[data-v=play]');if(b){const v=playing?'❚❚':'▶︎';if(b.textContent!==v)b.textContent=v;}}
+  const t=$('vfClock');if(t){const v=fmtTC(playT);if(t.textContent!==v)t.textContent=v;}const b=VF.el&&VF.el.querySelector('[data-v=play]');if(b&&b.classList.contains('blink')!==playing)b.classList.toggle('blink',playing);}
 function vfRun(){VF.ver=-1;if(!VF.raf)VF.raf=requestAnimationFrame(vfDraw);}
 function vfPop(){if(VF.pop&&!VF.pop.closed){VF.pop.focus();return;}
   let w=null;try{w=window.open('','arnocutVideo','popup,width=960,height=560');}catch(e){}
@@ -3527,7 +3530,7 @@ if(PAG)(function(){
     P.map((p,i)=>'<button type="button" data-i="'+i+'" aria-label="'+p.n+'"><svg viewBox="0 0 24 24">'+p.ic+'</svg></button>').join('')+'</div><div class="pgd dn"><span></span><i></i></div>';
   const MACP=/[?&]mac=1/.test(location.search);root.classList.toggle('mac',MACP);{let n='1';try{n=localStorage.getItem('arnovideo-ampia')||'1';}catch(e){}root.classList.toggle('nx',MACP&&n==='1');}
   if(MACP){const I=(d,w)=>'<svg class="icT" viewBox="0 0 '+(w||24)+' 20">'+d+'</svg>',L='<path d="M12 2v16L2 10zM22 2v16L12 10z"/>',R='<path d="M2 2l10 8-10 8zM12 2l10 8-10 8z"/>',P0='<path d="M3 2h3v16H3zM21 2v16L7 10z"/>',N0='<path d="M18 2h3v16h-3zM3 2l14 8-14 8z"/>';
-    const b=document.querySelector('#mirrorBox .mini').querySelectorAll('.btn');b[0].innerHTML=I(P0);b[1].innerHTML=I(L);b[3].innerHTML=I(R);b[4].innerHTML=I(N0);
+    const b=document.querySelector('#mirrorBox .mini').querySelectorAll('.btn');b[0].innerHTML=I(P0);b[1].innerHTML=I('<path d="M2 2h7v2.6H5v10.8h4V18H2zM22 2v16L11 10z"/>');b[3].innerHTML=I('<path d="M2 2l11 8-11 8zM15 2h7v16h-7v-2.6h4V4.6h-4z"/>');b[4].innerHTML=I(N0);
     b[5].innerHTML=I('<path fill-rule="evenodd" d="M8 2h8l2 3h4v13H2V5h4zM12 7a4.5 4.5 0 100 9 4.5 4.5 0 000-9z"/>');const q=k=>document.querySelector('#ttTr [data-t='+k+']');q('prev').innerHTML=I(P0);q('next').innerHTML=I(N0);}
   window.arnoAmpia=v=>{try{localStorage.setItem('arnovideo-ampia',v?'1':'0');}catch(e){}root.classList.toggle('nx',v);key='';soon();setTimeout(()=>{key='';soon();window.dispatchEvent(new Event('resize'));},60);};
   document.body.appendChild(bar);root.classList.add('pag');
@@ -3740,13 +3743,13 @@ let rollTok=0,mirSoft=0,filmOn=false,mirrorNow=()=>{};
     // si cambia la pagina solo quando serve: riscrivere i pulsanti 30 volte al secondo fa perdere i clic su Safari (Mac)
     const set=(el,v)=>{if(el.textContent!==v)el.textContent=v;};
     if(PAG){const e=$('clock2');if(!e.children.length)e.innerHTML='<b></b><small></small>';set(e.firstChild,fmtTC(playT));set(e.lastChild,'/'+fmtTC(totalDur()));}else set($('clock2'),$('clock').textContent.split(' / ')[0]);
-    const p2=$('play2');set(p2,$('playBtn').textContent);
-    if(p2.classList.contains('red')!==playing){p2.classList.toggle('red',playing);p2.classList.toggle('play',!playing);}
+    const p2=$('play2');if(PAG){set(p2,'▶︎');if(p2.classList.contains('blink')!==playing){p2.classList.toggle('blink',playing);p2.setAttribute('aria-label',playing?'Pausa':'Riproduci');}}else{set(p2,$('playBtn').textContent);
+    if(p2.classList.contains('red')!==playing){p2.classList.toggle('red',playing);p2.classList.toggle('play',!playing);}}
     const dis=$('playBtn').disabled;document.querySelectorAll('#mirrorBox [data-m]').forEach(b=>{if(b.disabled!==dis)b.disabled=dis;});}
   requestAnimationFrame(loop);
   $('mirrorBox').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b||b.disabled)return;unlockPv();const m=b.dataset.m;
     if(m==='play')$('playBtn').click();else if(m==='frame')$('frameBtn').click();else if(m==='prevItem'||m==='nextItem')$(m).click();
-    else if(items.length&&!exporting)jumpTo(playT+(m==='rew'?-5:5));});})();
+    else arnoMenu(m);});})();
 
 /* ---------- timeline ---------- */
 if(PAG){const mk=(id,ph)=>{const d=document.createElement('div');d.id=id;d.dataset.empty=ph;return d;};$('lane').before(mk('tlane','T titoli'));$('lane').before(mk('vlane','▣ video sopra'));$('mlane').after(mk('mlane2','♪ musica 2'));$('mlane').dataset.empty='♪ musica 1';}
@@ -7269,7 +7272,11 @@ window.arnoMenu=cmd=>{const click=id=>{const b=$(id);if(b&&!b.disabled)b.click()
     case 'ffw':if(items.length&&!exporting)jumpTo(playT+5);break;
     case 'prevItem':click('prevItem');break;
     case 'nextItem':click('nextItem');break;
-    case 'start':if(items.length&&!exporting)jumpTo(0);break;
+    case 'start':case 'home':if(items.length&&!exporting)jumpTo(0);break;
+    case 'end':if(items.length&&!exporting)jumpTo(Math.max(0,totalDur()-1/FPS));break;
+    case 'cin':case 'cout':{if(!items.length||exporting)break;const f=1/FPS,L=locate(playT);let i=L.i;
+      if(cmd==='cin'){let t=startOf(i);if(playT-t<f*.5&&i>0)t=startOf(i-1);jumpTo(t);}
+      else{let t=startOf(i)+items[i].dur-f;if(playT>=t-f*.5&&i<items.length-1){i++;t=startOf(i)+items[i].dur-f;}jumpTo(Math.max(0,t));}break;}
   }};
 // tasto ⌫ (o Canc): toglie quello che è scelto nella pagina aperta
 function delKey(){if(!window.arnoPag)return deleteSelected();if(exporting)return;switch(window.arnoPag.cur){case 'Mix':window.arnoMix.del();break;case 'Effetti':window.arnoFx.del();break;case 'Timeline':deleteSelected();break;
@@ -7283,6 +7290,8 @@ document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return
   if(e.key===' '){e.preventDefault();if(el&&el.blur)el.blur();arnoMenu('play');}
   else if(e.key==='ArrowLeft'&&tag!=='INPUT'){e.preventDefault();arnoMenu('rew');}
   else if(e.key==='ArrowRight'&&tag!=='INPUT'){e.preventDefault();arnoMenu('ffw');}
+  else if(e.key==='Home'||e.key==='End'){e.preventDefault();arnoMenu(e.key==='Home'?'home':'end');}
+  else if((e.key==='ArrowUp'||e.key==='ArrowDown')&&tag!=='INPUT'&&PAG){e.preventDefault();arnoMenu(e.key==='ArrowUp'?'cin':'cout');}
 });
 
 /* ---------- barra dei menu a tendina (richiama gli stessi comandi dei pulsanti) ---------- */
