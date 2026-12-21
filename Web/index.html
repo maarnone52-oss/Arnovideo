@@ -808,6 +808,9 @@ html.mac.pag.wide #vfBtn{left:calc(var(--sw,300px) - 78px)}html.mac.pag #vfBtn.o
 #alPick img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:5px;background:#000}#alPick span{display:block;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--tdm,#a9afb8)}#alPick p{font-size:12px}
 #lane .tclip.off,#vlane .oclip.off{opacity:.42;filter:saturate(.25)}
 #lane .tclip.off::after,#vlane .oclip.off::after{content:'disattivata';position:absolute;inset:0;z-index:7;pointer-events:none;display:flex;align-items:center;justify-content:center;font:700 11px -apple-system,system-ui,sans-serif;letter-spacing:.06em;color:#fff;text-shadow:0 1px 2px #000;background:repeating-linear-gradient(135deg,rgba(0,0,0,.35) 0 6px,rgba(0,0,0,0) 6px 14px)}
+#lib .clip.cap .lthumb{position:relative}#lib .clip.cap .lthumb::after{content:'📷 acquisita';position:absolute;left:3px;bottom:3px;padding:1px 5px;border-radius:5px;background:rgba(138,147,239,.92);color:#0b0d1a;font:700 9.5px -apple-system,system-ui,sans-serif;white-space:nowrap}
+#frSave{position:fixed;z-index:950;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,92vw);box-sizing:border-box;padding:12px;border-radius:14px;background:var(--tpop,#1c1f26);color:var(--ttx,#e8eaee);box-shadow:0 16px 50px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.15);display:flex;flex-direction:column;gap:10px}
+#frSave img{width:100%;border-radius:8px;background:#000}#frSave div{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#frSave b{flex:1 1 100%;font-size:14px}#frSave .btn{flex:1}
 #tlDiv{display:none;position:absolute;left:40px;right:0;top:-11px;height:12px;cursor:ns-resize;z-index:6;touch-action:none}
 #tlDiv::after{content:'';position:absolute;left:50%;top:4px;width:70px;height:4px;margin-left:-35px;border-radius:2px;background:rgba(255,255,255,.22);transition:background .15s}
 #tlDiv:hover::after,#tlDiv.on::after{background:#8a93ef;width:110px;margin-left:-55px}
@@ -1841,7 +1844,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.77.0';
+const VERSION='2.78.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -3492,7 +3495,7 @@ function renderLib(){
   // apertura di un progetto: se la scheda scelta è vuota si mostra la prima che contiene qualcosa
   {const now=new Set(media.map(m=>m.mid));if(media.length&&libF!=='bg'&&!media.some(m=>libSeen.has(m.mid))&&!media.some(m=>m.type===libF))libF=['vid','aud','img'].find(f=>media.some(m=>m.type===f));libSeen=now;}
   media.forEach(m=>{
-    const c=document.createElement('div');c.className='clip '+m.type+(lastUse(m)?' inT':'');c.dataset.mid=m.mid;const u=usedCount(m);
+    const c=document.createElement('div');c.className='clip '+m.type+(m.cap?' cap':'')+(lastUse(m)?' inT':'');c.dataset.mid=m.mid;const u=usedCount(m);
     const mu=m.type==='aud'?music.filter(x=>x.media===m).length:0,minB='<button class="btn xs" data-a="min" aria-label="Togli dalla timeline l’ultimo inserito"'+(lastUse(m)?'':' disabled')+'>−</button>';
     c.innerHTML='<div class="lgrip" title="Trascina nella timeline">⠿<small>'+(m.type==='img'?'FOTO':m.type==='aud'?'AUDIO':'VIDEO')+'</small></div>'+
       (m.type==='aud'?'<div class="lthumb aud">♪</div>':'<div class="lthumb'+(m.thumb?'':' wait')+'"'+(m.thumb?' style="background-image:url('+m.thumb+')"':'')+'></div>')+
@@ -7435,12 +7438,25 @@ $('frameBtn').onclick=async()=>{
     const base=c.name.replace(/\.[^.]+$/,'').replace(/[^\w\-À-ÿ ]+/g,'_').slice(0,40);
     const f=Math.floor(t*FPS+1e-6),mm=Math.floor(t/60),ss=Math.floor(t%60),p2=n=>String(n).padStart(2,'0');
     const name='ARNOCUT-'+base+(c.type==='vid'?'-'+p2(mm)+'m'+p2(ss)+'s-f'+p2(f%FPS):'')+(png?'.png':'.jpg');
-    await saveBlob(blob,name);
-    setStatus('Fotogramma '+cv.width+'×'+cv.height+(c.type==='vid'?' di «'+c.name+'» a '+fmtT(t)+' (fotogramma '+(f%FPS)+')':'')+' esportato.');
+    const how=await frameSave(blob,name);await frameToLib(blob,name);
+    setStatus('Aggiunto alle foto (pagina File). '+(how==='foto'?'Nel menu che si apre scegli «Salva immagine»: va nell’album Foto. ':'')+'Fotogramma '+cv.width+'×'+cv.height+(c.type==='vid'?' di «'+c.name+'» a '+fmtT(t)+' (fotogramma '+(f%FPS)+')':'')+' esportato.');
   }catch(e){setStatus('Fotogramma non esportato: '+(e&&e.message||e),true);}
   frameBusyExp=false;$('frameBtn').disabled=!items.length||busy;
 };
 
+/* fotogramma acquisito: iPhone e iPad → album Foto (dal menu di condivisione, «Salva immagine»); Mac → si sceglie dove salvarlo.
+   In ogni caso entra anche fra le foto della pagina File, segnato come «acquisito» */
+async function frameSave(blob,name){const ns=nativeSave(),mobile=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
+  if(ns){await nativeSaveChunks(ns,blob,name);return mobile?'foto':'mac';}
+  const f=new File([blob],name,{type:blob.type});
+  if(mobile&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return 'foto';}catch(e){if(e&&e.name==='AbortError')return 'no';}   // passato troppo tempo dal tocco: si chiede un tocco nuovo
+    return await new Promise(res=>{const d=document.createElement('div');d.id='frSave';d.innerHTML='<img alt=""><div><b>Fotogramma pronto</b><button type="button" class="btn" data-a="ok">Salva nell’album Foto</button><button type="button" class="btn" data-a="no">Chiudi</button></div>';const u=URL.createObjectURL(blob);d.querySelector('img').src=u;document.body.appendChild(d);
+      d.onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a==='ok'){try{await navigator.share({files:[f]});}catch(_){}}d.remove();URL.revokeObjectURL(u);res('foto');};});}
+  if(!mobile&&window.showSaveFilePicker){try{const png=/png$/i.test(name),h=await window.showSaveFilePicker({suggestedName:name,types:[{description:png?'Immagine PNG':'Immagine JPEG',accept:png?{'image/png':['.png']}:{'image/jpeg':['.jpg','.jpeg']}}]});const w=await h.createWritable();await w.write(blob);await w.close();return 'mac';}
+    catch(e){if(e&&e.name==='AbortError')return 'no';}}
+  await saveBlob(blob,name);return 'mac';}
+async function frameToLib(blob,name){try{const f=new File([blob],name,{type:blob.type||'image/jpeg',lastModified:Date.now()}),was=window.arnoPag&&window.arnoPag.cur,n=media.length;await addFiles([f]);const m=media.slice(n).find(x=>x.name===name)||media.filter(x=>x.name===name).pop();if(m){m.cap=true;scheduleSave();renderLib();}
+    if(was&&window.arnoPag&&window.arnoPag.cur!==was)window.arnoPag.go(was.toLowerCase(),0,true);}catch(e){}}
 /* ---------- tempi del progetto ---------- */
 function setTB(){const v=+$('tb').value||30,ch=v!==FPS;FPS=v;F1=1/v;PPS_MAX=TILE_W*v;pps=Math.min(pps,PPS_MAX);const f=fldM()?'field':'fot';
   if(PAG){$('frBack').textContent='◀︎ '+f;$('frFwd').textContent=f+' ▶︎';document.querySelectorAll('#ttTr [data-t=b]').forEach(b=>b.textContent='◀︎ '+f);document.querySelectorAll('#ttTr [data-t=f]').forEach(b=>b.textContent=f+' ▶︎');}
@@ -7752,7 +7768,7 @@ async function saveNow(){clearTimeout(saveTimer);saveTimer=null;if(!db||restorin
   if(!curProj){if(!items.length&&!media.length)return;curProj={id:'p'+Date.now(),name:defaultName(),created:Date.now()};showProj();}
   const rec={id:curProj.id,name:curProj.name,created:curProj.created,updated:Date.now(),playT,
     io:expIO,ovNs,settings:{tb:$('tb').value,fmt:$('fmt').value,fit:$('fit').value,defDur:$('defDur').value,quality:$('quality').value,flu:$('flu').value},
-    media:media.map(m=>({pv:2,mid:m.mid,type:m.type,name:m.name,dur:m.dur,w:m.w,h:m.h,thumb:m.thumb,thumbV:m.thumbV||0,strip:m.strip||null,size:m.size||0,fkey:m.fkey,peaks:m.peaks||null,noAudio:!!m.noAudio,conv:m.conv||null})),
+    media:media.map(m=>({pv:2,mid:m.mid,cap:!!m.cap,type:m.type,name:m.name,dur:m.dur,w:m.w,h:m.h,thumb:m.thumb,thumbV:m.thumbV||0,strip:m.strip||null,size:m.size||0,fkey:m.fkey,peaks:m.peaks||null,noAudio:!!m.noAudio,conv:m.conv||null})),
     clips:items.map(c=>({mid:c.media.mid,off:!!c.off,dur:c.dur,tin:c.tin||0,vol:c.vol!=null?c.vol:1,ain:c.ain||0,aout:c.aout||0,fin:c.fin||0,fout:c.fout||0,xf:c.xf||0,tz:c.tz||'',sp:spd(c),look:c.look||null,fl:c.fl||null,vv:vOn(c)?vGet(c):null})),
     ovl:ovl.map(o=>{const q={mid:o.media.mid};OVK.forEach(k=>q[k]=o[k]);return q;}),music:music.map(mc=>({mid:mc.media.mid,tr:mc.tr||0,start:mc.start,tin:mc.tin,dur:mc.dur,vol:mc.vol,fin:mc.fin||0,fout:mc.fout||0})),titles:titles.map(x=>Object.assign({},x)),mix:Object.assign({},mix),mixA:mixA.map(p=>[+p.t.toFixed(3),+p.v.toFixed(3)]),mixS,layout:(window.arnoLayout?window.arnoLayout.get():projLayout)};
   try{await dbPut('projects',rec);const d=new Date();$('saved').textContent='salvato alle '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
