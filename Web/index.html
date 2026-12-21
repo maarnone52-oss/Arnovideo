@@ -106,22 +106,22 @@ button{font:inherit;color:var(--text);cursor:pointer}
 #rbar i.ok{background:#46ff7a}#rbar i.err{background:#ff4d4d}#rbar i.old{background:#555}
 .tclip .txf{position:absolute;left:0;bottom:0;height:24px;min-width:22px;z-index:3;touch-action:none;cursor:ew-resize;box-sizing:border-box;
  display:flex;align-items:center;justify-content:center;font:700 11px "SF Mono",Menlo,monospace;color:#fff;white-space:nowrap;overflow:hidden;
- background:rgba(0,0,0,.7);border-top:1px solid #ff6bd6;border-right:1px solid #ff6bd6;border-radius:0 6px 0 5px}
-.tclip .txf.on{height:100%;border:0;border-right:2px solid #ff6bd6;border-radius:5px 0 0 5px;align-items:flex-end;padding-bottom:4px;
- background:linear-gradient(90deg,rgba(255,107,214,.05),rgba(255,107,214,.45))}
-.tclip.xfon{box-shadow:-3px 0 0 rgba(255,107,214,.6)}
+ background:rgba(0,0,0,.7);border-top:1px solid #8a93ef;border-right:1px solid #8a93ef;border-radius:0 6px 0 5px}
+.tclip .txf.on{height:100%;border:0;border-right:2px solid #8a93ef;border-radius:5px 0 0 5px;align-items:flex-end;padding-bottom:4px;
+ background:linear-gradient(90deg,rgba(138,147,239,.05),rgba(138,147,239,.45))}
+.tclip.xfon{box-shadow:-3px 0 0 rgba(138,147,239,.6)}
 /* schermi touch: linguette delle dissolvenze più grandi, sopra la maniglia di taglio, così il dito le prende */
 @media (pointer:coarse){.tclip .txf:not(.on){height:34px;min-width:34px;font-size:15px}.tclip .txf.on{min-width:34px}.tclip .txo{height:32px;min-width:34px;font-size:15px}}
 .tclip .txo{position:absolute;right:0;top:0;height:22px;min-width:22px;z-index:6;touch-action:none;cursor:ew-resize;box-sizing:border-box;
  display:flex;align-items:center;justify-content:center;font:700 11px "SF Mono",Menlo,monospace;color:#fff;
- background:rgba(0,0,0,.7);border-bottom:1px solid #ff6bd6;border-left:1px solid #ff6bd6;border-radius:0 5px 0 6px}
-.tclip .txq{position:absolute;left:7px;bottom:0;height:22px;min-width:22px;z-index:10;touch-action:none;cursor:ew-resize;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font:700 11px "SF Mono",Menlo,monospace;color:#fff;background:rgba(0,0,0,.7);border-top:1px solid #ff6bd6;border-right:1px solid #ff6bd6;border-radius:0 6px 0 5px}.tclip .txq[hidden]{display:none}.tclip .txf:not(.on){z-index:10!important}.tclip .txq:hover,.tclip .txo:hover,.tclip .txf:not(.on):hover{background:#ff6bd6!important;color:#1b0b16!important}html.mixm .tclip .txq{display:none!important}
-@media (pointer:coarse){.tclip .txq{left:14px;height:32px;min-width:34px;font-size:15px}}html.pag .tclip .txq{height:min(28px,var(--hL) - 4px)}html.tema .tclip .txq{border-color:rgba(255,107,214,.65)}
+ background:rgba(0,0,0,.7);border-bottom:1px solid #8a93ef;border-left:1px solid #8a93ef;border-radius:0 5px 0 6px}
+.tclip .txq{position:absolute;left:7px;bottom:0;height:22px;min-width:22px;z-index:10;touch-action:none;cursor:ew-resize;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font:700 11px "SF Mono",Menlo,monospace;color:#fff;background:rgba(0,0,0,.7);border-top:1px solid #8a93ef;border-right:1px solid #8a93ef;border-radius:0 6px 0 5px}.tclip .txq[hidden]{display:none}.tclip .txf:not(.on){z-index:10!important}.tclip .txq:hover,.tclip .txo:hover,.tclip .txf:not(.on):hover{background:#8a93ef!important;color:#1b0b16!important}html.mixm .tclip .txq{display:none!important}
+@media (pointer:coarse){.tclip .txq{left:14px;height:32px;min-width:34px;font-size:15px}}html.pag .tclip .txq{height:min(28px,var(--hL) - 4px)}html.tema .tclip .txq{border-color:rgba(138,147,239,.65)}
 .tclip.sel{border-color:#fff;box-shadow:0 0 0 2px #46ff7a}
 :is(.tclip,.oclip) .trim{bottom:50%!important;height:auto!important}:is(.tclip,.oclip) .trim::before{max-height:40%}
-.tclip .txf:not(.on),.tclip .txq,.tclip .txo,.oclip .oxf:not(.on),.oclip .oxq,.oclip .oxo{position:absolute!important;top:50%!important;bottom:0!important;height:auto!important;width:12px!important;min-width:0!important;padding:0!important;border:0!important;font-size:0!important;color:transparent!important;background:rgba(255,107,214,.5)!important;box-shadow:inset 0 0 0 1px rgba(255,107,214,.9);z-index:11!important;cursor:ew-resize;touch-action:none}
+.tclip .txf:not(.on),.tclip .txq,.tclip .txo,.oclip .oxf:not(.on),.oclip .oxq,.oclip .oxo{position:absolute!important;top:50%!important;bottom:0!important;height:auto!important;width:12px!important;min-width:0!important;padding:0!important;border:0!important;font-size:0!important;color:transparent!important;background:rgba(138,147,239,.5)!important;box-shadow:inset 0 0 0 1px rgba(138,147,239,.9);z-index:11!important;cursor:ew-resize;touch-action:none}
 .tclip .txf:not(.on),.tclip .txq,.oclip .oxf:not(.on),.oclip .oxq{left:0!important;right:auto!important;border-radius:0 0 0 5px!important}.tclip .txo,.oclip .oxo{right:0!important;left:auto!important;border-radius:0 0 5px 0!important}
-.tclip .txf:not(.on):hover,.tclip .txq:hover,.tclip .txo:hover,.oclip .oxf:not(.on):hover,.oclip .oxq:hover,.oclip .oxo:hover{background:#ff6bd6!important}
+.tclip .txf:not(.on):hover,.tclip .txq:hover,.tclip .txo:hover,.oclip .oxf:not(.on):hover,.oclip .oxq:hover,.oclip .oxo:hover{background:#8a93ef!important}
 .tclip .txf.on,.oclip .oxf.on{pointer-events:none}.oclip .oxq[hidden],.tclip .txq[hidden]{display:none!important}
 @media (pointer:coarse){.tclip .txf:not(.on),.tclip .txq,.tclip .txo,.oclip .oxf:not(.on),.oclip .oxq,.oclip .oxo{width:18px!important}}
 .tclip.narrow .txf:not(.on),.tclip.narrow .txq,.tclip.narrow .txo{width:7px!important}
@@ -136,14 +136,14 @@ button{font:inherit;color:var(--text);cursor:pointer}
 .tclip .txf.on{color:transparent!important;text-shadow:none!important}
 .tclip .txz b[data-z=roll]{font-variant-numeric:tabular-nums}.tclip>.txzo[hidden],.tclip>.txzi[hidden]{display:none!important}.tclip.xfn .txz b[data-z=roll]{left:20px!important;padding:0 6px!important;transform:none!important;font-variant-numeric:tabular-nums}
 .tclip .txz{position:absolute;left:0;top:0;bottom:0;z-index:12;pointer-events:none;box-sizing:border-box;border-left:3px solid transparent;border-right:3px solid transparent;border-radius:5px 0 0 5px}
-.tclip .txz.lmax{border-left-color:#ff3b30}.tclip .txz.rmax{border-right-color:#ff3b30}
-.tclip .txz b{position:absolute;top:calc(50% - 21px);height:18px;min-width:20px;padding:0 3px;display:none;align-items:center;justify-content:center;font:700 10px -apple-system,Helvetica,sans-serif;color:#fff;background:rgba(45,10,40,.88);border:1px solid #ff6bd6;border-radius:9px;pointer-events:auto;cursor:ew-resize;touch-action:none;box-sizing:border-box;white-space:nowrap}
-.tclip .txz b:hover,.tclip .txz b.on{background:#ff6bd6}
-.tclip>.txzo,.tclip>.txzi{position:absolute;z-index:12;top:calc(50% - 9px);height:18px;min-width:20px;padding:0 3px;display:flex;align-items:center;justify-content:center;font:700 10px -apple-system,Helvetica,sans-serif;color:#fff;background:rgba(45,10,40,.88);border:1px solid #ff6bd6;border-radius:9px;cursor:ew-resize;touch-action:none;box-sizing:border-box}
-.tclip>.txzo:hover,.tclip>.txzi:hover,.tclip>.txzo.on,.tclip>.txzi.on{background:#ff6bd6}.tclip.tiny>.txzo,.tclip.tiny>.txzi{display:none}
+
+.tclip .txz b{position:absolute;top:calc(50% - 21px);height:18px;min-width:20px;padding:0 3px;display:none;align-items:center;justify-content:center;font:700 10px -apple-system,Helvetica,sans-serif;color:#fff;background:rgba(14,18,52,.88);border:1px solid #8a93ef;border-radius:9px;pointer-events:auto;cursor:ew-resize;touch-action:none;box-sizing:border-box;white-space:nowrap}
+.tclip .txz b:hover,.tclip .txz b.on{background:#8a93ef}
+.tclip>.txzo,.tclip>.txzi{position:absolute;z-index:12;top:calc(50% - 9px);height:18px;min-width:20px;padding:0 3px;display:flex;align-items:center;justify-content:center;font:700 10px -apple-system,Helvetica,sans-serif;color:#fff;background:rgba(14,18,52,.88);border:1px solid #8a93ef;border-radius:9px;cursor:ew-resize;touch-action:none;box-sizing:border-box}
+.tclip>.txzo:hover,.tclip>.txzi:hover,.tclip>.txzo.on,.tclip>.txzi.on{background:#8a93ef}.tclip.tiny>.txzo,.tclip.tiny>.txzi{display:none}
 .tclip .txz.w1 b[data-z=roll]{display:flex;left:50%;transform:translateX(-50%)}.tclip .txz.w3 b[data-z=out]{display:flex;left:20px}.tclip .txz.w3 b[data-z=in]{display:flex;right:20px}
-.tclip .txz .txr{position:absolute;right:0;top:50%;bottom:0;width:12px;background:rgba(255,107,214,.5);box-shadow:inset 0 0 0 1px rgba(255,107,214,.9);border-radius:0 0 4px 0;pointer-events:auto;cursor:ew-resize;touch-action:none}
-.tclip .txz .txr:hover{background:#ff6bd6}.tclip .txz.rmax .txr{box-shadow:inset 0 0 0 1px #ff3b30}
+.tclip .txz .txr{position:absolute;right:0;top:50%;bottom:0;width:12px;background:rgba(138,147,239,.5);box-shadow:inset 0 0 0 1px rgba(138,147,239,.9);border-radius:0 0 4px 0;pointer-events:auto;cursor:ew-resize;touch-action:none}
+.tclip .txz .txr:hover{background:#8a93ef}
 @media (pointer:coarse){.tclip>.txzo,.tclip>.txzi{height:26px;min-width:28px;top:calc(50% - 13px);font-size:12px;border-radius:13px}.tclip .txz b{height:26px;min-width:28px;top:calc(50% - 28px);font-size:12px;border-radius:13px}.tclip .txz .txr{width:18px}.tclip .txz.w3 b[data-z=out]{left:22px}.tclip .txz.w3 b[data-z=in]{right:22px}.tclip .txz.w3{}}
 html.mixm .tclip .txz,html.mixm .tclip>.txzo,html.mixm .tclip>.txzi{display:none}
 .tclip.gs,.mclip.gs,.oclip.gs{border-color:#ffe14d!important;box-shadow:0 0 0 2px #ffe14d!important}.tclip.gs::after,.mclip.gs::after,.oclip.gs::after{content:"";position:absolute;inset:0;background:rgba(255,225,77,.22);pointer-events:none;z-index:5}.gmove .gs{opacity:.55}
@@ -781,8 +781,8 @@ html.pag.lowA .mclip .mname{top:-2px}html.pag.lowA .mclip .mvol{bottom:-1px}html
 .oclip .opt{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;z-index:6;pointer-events:none}.oclip .opt::after{content:"";position:absolute;left:10px;top:10px;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px #14161a}.oclip.stretta .opt{display:none}
 .oclip.sel .opt{pointer-events:auto;touch-action:none;cursor:grab}.oclip.sel .opt::after{left:7px;top:7px;width:14px;height:14px;box-shadow:0 0 0 2px #14161a}.oclip .opt.on::after{background:#ffb21e;box-shadow:0 0 0 2.5px #fff}
 .oclip .oxf,.oclip .oxo{position:absolute;z-index:4;box-sizing:border-box;height:min(20px,50%);min-width:28px;display:flex;align-items:center;justify-content:center;font:700 13px "SF Mono",Menlo,monospace;color:#fff;background:rgba(0,0,0,.75);touch-action:none;cursor:ew-resize;white-space:nowrap;overflow:hidden}.oclip [hidden]{display:none}
-.oclip .oxf{left:0;bottom:0;border-top:1px solid #ff6bd6;border-right:1px solid #ff6bd6;border-radius:0 6px 0 4px}.oclip .oxo{right:0;bottom:0;border-top:1px solid #ff6bd6;border-left:1px solid #ff6bd6;border-radius:6px 0 4px 0}
-.oclip .oxf.on{border-right:2px solid #ff6bd6;font-size:10px;background:linear-gradient(90deg,rgba(90,20,70,.75),rgba(255,107,214,.6))}
+.oclip .oxf{left:0;bottom:0;border-top:1px solid #8a93ef;border-right:1px solid #8a93ef;border-radius:0 6px 0 4px}.oclip .oxo{right:0;bottom:0;border-top:1px solid #8a93ef;border-left:1px solid #8a93ef;border-radius:6px 0 4px 0}
+.oclip .oxf.on{border-right:2px solid #8a93ef;font-size:10px;background:linear-gradient(90deg,rgba(20,26,80,.75),rgba(138,147,239,.6))}
 .oclip .trim::before{content:"";position:absolute;left:4px;top:12px;width:2px;height:16px;border-left:2px solid rgba(0,0,0,.5)}
 .oclip .mgrip{position:absolute;left:14px;top:45%;bottom:0;z-index:7;border-radius:0 5px 0 0;width:22px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;touch-action:none;background:rgba(0,0,0,.45)}
 .oclip .mname{position:absolute;left:40px;right:16px;top:1px;font:700 10px "Helvetica Neue",Arial,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 2px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
@@ -1337,7 +1337,7 @@ html.tema .tclip .tname{text-shadow:0 0 3px rgba(0,0,0,.8)}
 html.tema .tclip .tdur,html.tema .tclip .tvol,html.tema .mclip .mvol{font-weight:500!important;background:rgba(0,0,0,.45);color:rgba(255,255,255,.92)}
 html.tema .tiles i b{font-weight:400!important;opacity:.8}
 html.tema .tgrip,html.tema .mgrip{opacity:.5;background:none!important}
-html.tema .tclip .txf,html.tema .tclip .txo{border-color:rgba(255,107,214,.65)}
+html.tema .tclip .txf,html.tema .tclip .txo{border-color:rgba(138,147,239,.65)}
 html.tema :is(.oclip,.tclip) .oenv .sh{fill:rgba(0,0,0,.4)}
 html.tema :is(.oclip,.tclip) .oenv .k{stroke:rgba(0,0,0,.4);stroke-width:2.6}
 html.tema :is(.oclip,.tclip) .oenv .ln{stroke-width:1.2}html.tema .tclip.lnon .oenv .ln{stroke:#ffb21e;stroke-width:2.4}html.tema .oclip.lnon .oenv .ln{stroke:#ffb21e;stroke-width:2.4}
@@ -1791,7 +1791,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.63.0';
+const VERSION='2.64.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -4423,7 +4423,7 @@ const cutWin={el:$('cutWin'),open:false};
 const TRIM_MIN=0.2;
 function zoneUpd(el,i){const c=items[i],L=layout[i];let z=el.querySelector('.txz');if(i<1||!c||!(L&&L.o>0)){if(z)z.remove();el.querySelectorAll(':scope>.txzi').forEach(b=>b.remove());const pv=el.previousElementSibling;if(pv)pv.querySelectorAll(':scope>.txzo').forEach(b=>b.remove());return;}
   if(!z){z=document.createElement('div');z.className='txz';z.innerHTML='<b data-z="out" title="Taglia la fine della clip che esce: la dissolvenza resta uguale">◂▎</b><b data-z="roll" title="Sposta la dissolvenza (la clip che esce si allunga, quella che entra si accorcia o il contrario)">◂▸</b><b data-z="in" title="Taglia l’inizio della clip che entra: la dissolvenza resta uguale">▎▸</b><i class="txr" title="Trascina: allunga o accorcia la dissolvenza dalla coda della clip che esce"></i>';el.appendChild(z);}
-  const P=items[i-1];z.style.width=L.o+'px';z.classList.toggle('w1',L.o>=22);z.classList.toggle('w3',L.o>=110);el.classList.toggle('xfn',L.o<110);{const rb=z.querySelector('[data-z=roll]'),d0=fmtT(c.xf).replace(/^0:/,''),t=L.o<110?d0:'◂ '+trTag(c)+' '+d0+' ▸';if(rb.textContent!==t)rb.textContent=t;}
+  const P=items[i-1];z.style.width=L.o+'px';z.classList.toggle('w1',L.o>=22);z.classList.toggle('w3',L.o>=110);el.classList.toggle('xfn',L.o<110);{const rb=z.querySelector('[data-z=roll]'),d0=fmtT(c.xf).replace(/^0:/,''),fz=Math.round(TILE_W/pps*FPS)<6,t=!fz?'◂▸':L.o<110?d0:'◂ '+trTag(c)+' '+d0+' ▸';if(rb.textContent!==t)rb.textContent=t;}
   // dissolvenza stretta: le due icone di taglio escono dalla zona, sopra la parte visibile delle due clip
   {const pv=el.previousElementSibling,n=L.o<110,mk=(host,cls,zz,t,ti)=>{let b=host&&host.querySelector(':scope>.'+cls);if(!n||!host){if(b)b.remove();return;}if(!b){b=document.createElement('b');b.className=cls;b.dataset.z=zz;b.textContent=t;b.title=ti;host.appendChild(b);}b.dataset.c=c.id;return b;};
    const bo=mk(pv,'txzo','out','◂▎','Taglia la fine di questa clip sotto la dissolvenza: la dissolvenza resta uguale'),bi=mk(el,'txzi','in','▎▸','Taglia l’inizio di questa clip sotto la dissolvenza: la dissolvenza resta uguale');
