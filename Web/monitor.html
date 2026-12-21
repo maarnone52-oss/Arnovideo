@@ -12,23 +12,28 @@ button{font:600 14px -apple-system,system-ui,sans-serif;padding:8px 12px;border:
 #ask[hidden]{display:none}#ask input{font:700 24px "SF Mono",Menlo,monospace;letter-spacing:3px;text-align:center;text-transform:uppercase;padding:8px;border-radius:9px;border:1px solid #555;background:#000;color:#fff;-webkit-user-select:text;user-select:text}
 #ask button{background:#ffb21e;color:#1a1200}
 </style></head><body>
-<video id="v" playsinline autoplay muted></video>
+<video id="v" playsinline autoplay muted></video><audio id="a" autoplay muted></audio>
 <div id="ask" hidden><b>📡 Monitor di ARNOCUT</b><span style="font-size:13px;opacity:.8">In ARNOCUT apri Vista › Monitor wireless e scrivi qui il codice.</span><input id="in" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD 1234"><button id="go">Collega</button></div>
 <div id="ui" class="on"><b>ARNOCUT · Monitor</b><span id="cd"></span><span id="st">…</span><button id="au">🔇 Audio spento</button><button id="fs">⛶ Schermo intero</button></div>
 <script>
 /* Monitor wireless: i due dispositivi si scambiano solo i dati per collegarsi attraverso ntfy.sh (un servizio pubblico di messaggi, con un nome a caso); il video passa poi direttamente sulla rete */
-const MON={relay:window.__monRelay||'https://ntfy.sh/',topic:c=>'arnocut-mon-'+c,abc:'ABCDEFGHJKLMNPQRSTUVWXYZ23456789',
+const MON={relays:window.__monRelay?[window.__monRelay]:['https://ntfy.envs.net/','https://ntfy.sh/'],seen:new Set(),topic:c=>'arnocut-mon-'+c,abc:'ABCDEFGHJKLMNPQRSTUVWXYZ23456789',
   code(){const a=new Uint8Array(8);crypto.getRandomValues(a);return Array.from(a,v=>this.abc[v%32]).join('');},
   async pack(s){try{if(window.CompressionStream){const b=new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());let t='';for(let i=0;i<b.length;i+=8192)t+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return 'z'+btoa(t);}}catch(e){}return 'p'+s;},
   async unpack(s){if(s[0]==='p')return s.slice(1);const b=Uint8Array.from(atob(s.slice(1)),c=>c.charCodeAt(0));return await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();},
-  send(code,o){return fetch(this.relay+this.topic(code),{method:'POST',body:JSON.stringify(o)}).then(r=>r.ok).catch(()=>false);},
+  last:'',got:0,
+  async one(R,t,b){const nm=R.replace(/^https:\/\//,'').replace(/\/$/,'');
+    try{const r=await fetch(R+t,{method:'POST',body:b});if(r.ok)return nm+' ok';}catch(e){}
+    try{const r=await fetch(R+t+'/publish?message='+encodeURIComponent(b),{cache:'no-store'});if(r.ok)return nm+' ok (2)';return nm+' errore '+r.status;}catch(e){return nm+' non raggiungibile ('+((e&&e.message)||e)+')';}},
+  async send(code,o){o=Object.assign({u:Math.random().toString(36).slice(2,10)},o);const b=JSON.stringify(o),t=this.topic(code);const res=await Promise.all(this.relays.map(R=>this.one(R,t,b)));this.last=res.join(' · ');return res.some(x=>/ ok/.test(x));},
   async sendBig(code,o,data){const N=Math.max(1,Math.ceil(data.length/3000));let ok=true;for(let i=0;i<N;i++)ok=await this.send(code,Object.assign({},o,{p:i,n:N,d:data.slice(i*3000,(i+1)*3000)}))&&ok;return ok;},
-  listen(code,fn,st){const es=new EventSource(this.relay+this.topic(code)+'/sse'),parts=new Map();if(st){es.onopen=()=>st(true);es.onerror=()=>st(false);}
-    es.onmessage=e=>{let m;try{const o=JSON.parse(e.data);if(o.event&&o.event!=='message')return;m=JSON.parse(o.message);}catch(_){return;}
-      if(m.n){const k=m.k+'|'+m.r;let a=parts.get(k);if(!a||a.n!==m.n){a={n:m.n,d:[]};parts.set(k,a);}a.d[m.p]=m.d;for(let i=0;i<m.n;i++)if(a.d[i]==null)return;parts.delete(k);m.d=a.d.join('');}fn(m);};return es;},
+  listen(code,fn,st){const parts=new Map(),ops=new Set();const L=this.relays.map(R=>{const es=new EventSource(R+this.topic(code)+'/sse');
+    if(st){es.onopen=()=>{const f=!ops.size;ops.add(R);if(f)st(true);};es.onerror=()=>{ops.delete(R);if(!ops.size)st(false);};}
+    es.onmessage=e=>{let m;try{const o=JSON.parse(e.data);if(o.event&&o.event!=='message')return;m=JSON.parse(o.message);}catch(_){return;}if(m.u){if(MON.seen.has(m.u))return;MON.seen.add(m.u);}MON.got++;
+      if(m.n){const k=m.k+'|'+m.r;let a=parts.get(k);if(!a||a.n!==m.n){a={n:m.n,d:[]};parts.set(k,a);}a.d[m.p]=m.d;for(let i=0;i<m.n;i++)if(a.d[i]==null)return;parts.delete(k);m.d=a.d.join('');}fn(m);};return es;});return {L,close(){L.forEach(x=>x.close());},dead(){return L.every(x=>x.readyState===2);}};},
   ice(pc){return new Promise(r=>{if(pc.iceGatheringState==='complete')return r();const t=setTimeout(r,3000);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);r();}});});},
   cfg:{iceServers:[{urls:'stun:stun.l.google.com:19302'}]}};
-const $=id=>document.getElementById(id),V=$('v'),ST=$('st'),UI=$('ui');let code='',es=null,pc=null,rid='',tm=0,lock=null,tries=0,hiT=0;
+const $=id=>document.getElementById(id),V=$('v'),A=$('a'),ST=$('st'),UI=$('ui');let code='',es=null,pc=null,rid='',tm=0,lock=null,tries=0,hiT=0;
 const say=(t,ok)=>{ST.textContent=t;ST.classList.toggle('ok',!!ok);};
 function show(ms){UI.classList.add('on');clearTimeout(tm);if(pc&&pc.connectionState==='connected')tm=setTimeout(()=>UI.classList.remove('on'),ms||3000);}
 function clean(s){return (s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);}
@@ -36,17 +41,23 @@ async function awake(){try{if(navigator.wakeLock&&!lock){lock=await navigator.wa
 function start(c){code=clean(c);if(code.length!==8){$('ask').hidden=false;say('Scrivi il codice che vedi in ARNOCUT');return;}$('ask').hidden=true;try{history.replaceState(null,'','#'+code);}catch(e){}
   $('cd').textContent=code.slice(0,4)+' '+code.slice(4);rid=Math.random().toString(36).slice(2,10);if(es)es.close();say('Collegamento…');
   es=MON.listen(code,onMsg,v=>{if(v)hello();else say('In attesa della rete…');});}
-function hello(){clearTimeout(hiT);if(pc&&pc.connectionState==='connected')return;MON.send(code,{k:'ciao',r:rid});say('In attesa di ARNOCUT… (lascialo aperto con il Monitor wireless acceso)');hiT=setTimeout(()=>{if(!pc||pc.connectionState!=='connected'){tries++;hello();}},tries<4?6000:15000);}
+function hello(){clearTimeout(hiT);if(pc&&pc.connectionState==='connected')return;MON.send(code,{k:'ciao',r:rid}).then(()=>{if(!pc||pc.connectionState!=='connected')say((tries>=3?'ARNOCUT non risponde: tieni ARNOCUT aperto e in primo piano sull’altro dispositivo, con il Monitor wireless acceso (se l’hai spento, riaccendilo e inquadra il nuovo codice).':'In attesa di ARNOCUT…')+' (richiesta: '+MON.last+' · tentativo '+(tries+1)+')');});say('Mando la richiesta ad ARNOCUT…');hiT=setTimeout(()=>{if(!pc||pc.connectionState!=='connected'){tries++;hello();}},tries<4?6000:15000);}
 async function onMsg(m){if(m.k==='fine'){say('ARNOCUT ha spento il monitor.');if(pc){pc.close();pc=null;}V.srcObject=null;show();return;}
-  if(m.k!=='of'||m.r!==rid)return;clearTimeout(hiT);try{if(pc)pc.close();}catch(e){}pc=new RTCPeerConnection(MON.cfg);const ms=new MediaStream();
-  pc.ontrack=e=>{ms.addTrack(e.track);V.srcObject=ms;V.play().catch(()=>{});};
-  pc.onconnectionstatechange=()=>{const s=pc&&pc.connectionState;if(s==='connected'){say('Collegato',true);tries=0;show(2000);awake();}else if(s==='failed'||s==='disconnected'){say('Collegamento perso: riprovo…');setTimeout(()=>{if(pc&&pc.connectionState!=='connected')hello();},1500);}};
+  if(m.k!=='of'||m.r!==rid)return;clearTimeout(hiT);try{if(pc)pc.close();}catch(e){}pc=new RTCPeerConnection(MON.cfg);
+  pc.ontrack=e=>{if(e.track.kind==='video'){V.srcObject=new MediaStream([e.track]);V.play().catch(()=>{});}else{A.srcObject=new MediaStream([e.track]);A.muted=V.muted;A.play().catch(()=>{});}};
+  pc.onconnectionstatechange=()=>{const s=pc&&pc.connectionState;if(s==='connected'){say('Collegato',true);tries=0;show(2000);awake();diag();}else if(s==='failed'||s==='disconnected'){say('Collegamento perso: riprovo…');setTimeout(()=>{if(pc&&pc.connectionState!=='connected')hello();},1500);}};
   try{await pc.setRemoteDescription({type:'offer',sdp:await MON.unpack(m.d)});await pc.setLocalDescription(await pc.createAnswer());await MON.ice(pc);await MON.sendBig(code,{k:'an',r:rid},await MON.pack(pc.localDescription.sdp));say('Collegamento…');}catch(e){say('Errore di collegamento: '+(e.message||e));}}
 $('go').onclick=()=>start($('in').value);$('in').addEventListener('keydown',e=>{if(e.key==='Enter')start($('in').value);});
-$('au').onclick=e=>{e.stopPropagation();V.muted=!V.muted;V.play().catch(()=>{});$('au').textContent=V.muted?'🔇 Audio spento':'🔊 Audio acceso';};
+$('au').onclick=e=>{e.stopPropagation();V.muted=!V.muted;A.muted=V.muted;V.play().catch(()=>{});A.play().catch(()=>{});$('au').textContent=V.muted?'🔇 Audio spento':'🔊 Audio acceso';};
 $('fs').onclick=e=>{e.stopPropagation();const d=document,el=d.documentElement;try{if(d.fullscreenElement||d.webkitFullscreenElement)(d.exitFullscreen||d.webkitExitFullscreen).call(d);else if(el.requestFullscreen)el.requestFullscreen();else if(V.webkitEnterFullscreen)V.webkitEnterFullscreen();}catch(_){}};
 document.addEventListener('pointerdown',()=>show());document.addEventListener('visibilitychange',()=>{if(!document.hidden){awake();if(code&&(!pc||pc.connectionState!=='connected'))hello();}});
 window.addEventListener('beforeunload',()=>{if(code)MON.send(code,{k:'via',r:rid});});
 start(location.hash.slice(1));
+
+/* controllo: arrivano davvero le immagini? */
+let dT=0;async function diag(){clearTimeout(dT);if(!pc||pc.connectionState!=='connected')return;let fr=0,w=0,h=0,via='';
+  try{const st=await pc.getStats();st.forEach(x=>{if(x.type==='inbound-rtp'&&(x.kind==='video'||x.mediaType==='video')){fr=x.framesDecoded||0;w=x.frameWidth||0;h=x.frameHeight||0;}if(x.type==='candidate-pair'&&x.state==='succeeded'&&x.nominated){const l=st.get(x.localCandidateId);if(l)via=l.candidateType||'';}});}catch(e){}
+  if(V.paused&&V.srcObject)V.play().catch(()=>{});
+  if(!fr)say('Collegato, ma non arrivano ancora immagini… (in ARNOCUT tieni la pagina aperta e in primo piano)');else say('Collegato · '+w+'×'+h+' · '+fr+' immagini'+(via?' · '+via:''),true);dT=setTimeout(diag,2000);}
 </script>
 </body></html>
