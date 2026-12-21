@@ -946,6 +946,12 @@ html.pag select.exs{appearance:none;-webkit-appearance:none;width:100%;min-width
  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ffb21e' stroke-width='1.8'/%3E%3C/svg%3E") no-repeat right 7px center/9px 6px,linear-gradient(180deg,#3d424b,#2a2e35)}
 html.pag select.exs:disabled{opacity:.45}
 #exGo{display:flex;flex-direction:column;gap:8px}
+#pjBox{display:flex;flex-direction:column;gap:6px;padding:9px 12px;border-radius:12px;background:var(--tsl,rgba(255,255,255,.05))}
+#pjBox .lbl{margin:0}#pjBox .pjRow{display:flex;gap:14px;font-size:13px}#pjBox .pjRow label{display:flex;align-items:center;gap:5px;cursor:pointer}
+#pjInfo{font-size:12.5px;line-height:1.45;color:var(--tdm,#a9afb8)}#pjInfo b{color:var(--ttx,#e8eaee);font-weight:600}#pjInfo .pjN{font-size:11.5px;color:#ffc44d}
+#pjGo{min-height:34px}
+#pjMiss{position:fixed;z-index:900;left:50%;top:22%;transform:translateX(-50%);width:min(440px,92vw);box-sizing:border-box;padding:14px 16px;border-radius:14px;background:var(--tpop,#1c1f26);color:var(--ttx,#e8eaee);box-shadow:0 14px 44px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.15)}
+#pjMiss p{margin:6px 0 10px;font-size:12.5px;color:var(--tdm,#a9afb8);word-break:break-word}#pjMiss div{display:flex;gap:8px;justify-content:flex-end}
 #exRow{display:flex;gap:8px;align-items:center}#exFrRow{display:flex;gap:5px;flex:1.1 1 0;min-width:0}
 html.pag #exRow .btn{position:static;width:auto;height:36px;min-height:36px;margin:0;font-size:13.5px;padding:0 8px!important;white-space:nowrap;flex:1 1 0;min-width:0}
 html.pag #exRow select.exs{flex:0 0 58px;height:36px!important;padding:0 18px 0 8px}
@@ -1620,6 +1626,7 @@ var splashDone=Promise.resolve();
     <div class="row c" style="margin-top:10px">
       <button class="btn sm" id="newProj">＋ Nuovo</button>
       <button class="btn sm" id="recentBtn">☰ Progetti recenti</button>
+      <button class="btn sm" id="impProj" title="Apri un progetto esportato (file .arnocut)">⇪ Apri da file</button><input type="file" id="impFile" accept=".arnocut" hidden><input type="file" id="impMiss" multiple accept="video/*,image/*,audio/*,.mp4,.mov,.m4v,.m4a,.mp3,.wav,.aac,.jpg,.jpeg,.png,.heic" hidden>
     </div>
     <div id="recent" hidden></div>
     <p class="note help" style="text-align:center">Il progetto si salva da solo a ogni modifica, anche quando esci dall'app.</p>
@@ -1816,7 +1823,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.71.0';
+const VERSION='2.72.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -3488,7 +3495,7 @@ if(PAG)(function(){
   /* pagina Esporta: anteprima, impostazioni del video finale, avanzamento e salvataggio */
   const ex=document.createElement('section');ex.className='rack';ex.id='exRack';
   ex.innerHTML='<span class="lbl">Esporta</span><div id="exTop"><canvas id="cvE" width="480" height="270"></canvas><div id="exIO"><div id="xBar" aria-label="Tratto da esportare"><div id="xSeg"></div><u></u><i class="xh in"><b>IN</b></i><i class="xh out"><b>OUT</b></i><em></em></div><div id="xTr"><button type="button" class="btn" data-x="in" aria-label="Inizio al segno rosso">IN</button><button type="button" class="btn" data-t="b">◀︎ fot</button><button type="button" class="btn play" data-x="play" aria-label="Play">▶︎</button><button type="button" class="btn" data-t="f">fot ▶︎</button><button type="button" class="btn" data-x="out" aria-label="Fine al segno rosso">OUT</button></div><div id="xTx"><span></span><button type="button" class="btn xs" data-x="all">Tutto</button></div></div><div id="exInfo"></div></div>'+
-    '<div id="exSet"></div><div id="exGo"><div id="exRow"><div id="exFrRow" title="Esporta il fotogramma al segno rosso"></div></div></div><p class="note" id="exNote">Tieni l’app aperta e lo schermo acceso fino alla fine.</p><div class="note" id="expMsg"></div>';
+    '<div id="exSet"></div><div id="exGo"><div id="exRow"><div id="exFrRow" title="Esporta il fotogramma al segno rosso"></div></div></div><div id="pjBox"><span class="lbl">Esporta il progetto</span><div class="pjRow" role="radiogroup" aria-label="Che cosa mettere nel file"><label><input type="radio" name="pjM" value="all" checked> con le clip</label><label><input type="radio" name="pjM" value="none"> senza le clip</label></div><div id="pjInfo"></div><button type="button" class="btn" id="pjGo">⇩ Esporta il progetto</button></div><p class="note" id="exNote">Tieni l’app aperta e lo schermo acceso fino alla fine.</p><div class="note" id="expMsg"></div>';
   $('pgE').appendChild(ex);
   /* pagina Titoli: il video resta sempre in vista, i parametri si aprono sotto */
   {const t=document.createElement('section');t.className='rack';t.id='ttRack';
@@ -3508,7 +3515,7 @@ if(PAG)(function(){
   ex.addEventListener('change',e=>{const b=e.target.closest('select[data-o]');if(!b||busy)return;const el=$(b.dataset.o);if(!el||el.value===b.value)return;el.value=b.value;['input','change'].forEach(n=>el.dispatchEvent(new Event(n,{bubbles:true})));exSync();});
   function exSync(){ex.querySelectorAll('[data-o]').forEach(b=>{const v=$(b.dataset.o).value;if(b.value!==v)b.value=v;b.disabled=busy;});
     const o=items.length?outSize():null,io=ioR(),d=ioOn()?io[1]-io[0]:totalDur(),bps=o?Math.max(2e6,+$('quality').value*1e6*(o.w*o.h)/(1920*1080)*(xpt&&xpt.last>30?1.5:1))+192000:0,m=bps*d/8/1048576;if(xpt&&o){const a=xpt.last;xpt.rate().then(b=>{if(a!==b)exSync();});}
-    $('exInfo').innerHTML=o?'<b>'+fmtT(d)+'</b> · '+items.length+' clip'+(ioOn()?' · tratto scelto':d>vidDur()+.02?' · ultimi '+fmtT(d-vidDur())+' in nero':'')+'<span class="sp"> · </span><br>'+o.w+'×'+o.h+(xpt&&xpt.last?' · '+xpt.last+' fot./s':'')+' · circa '+(m<10?m.toFixed(1):Math.round(m))+' MB':'La timeline è vuota: aggiungi qualche clip.';}
+    if(window.pjSync)pjSync();$('exInfo').innerHTML=o?'<b>'+fmtT(d)+'</b> · '+items.length+' clip'+(ioOn()?' · tratto scelto':d>vidDur()+.02?' · ultimi '+fmtT(d-vidDur())+' in nero':'')+'<span class="sp"> · </span><br>'+o.w+'×'+o.h+(xpt&&xpt.last?' · '+xpt.last+' fot./s':'')+' · circa '+(m<10?m.toFixed(1):Math.round(m))+' MB':'La timeline è vuota: aggiungi qualche clip.';}
   /* IN e OUT: si mettono al segno rosso con i pulsanti (o i tasti I e O) oppure si trascinano sulla barra */
   {const X=$('exIO'),bar=$('xBar'),q=s=>X.querySelector(s),seg=$('xSeg'),rg=q('u'),hi=q('.in'),ho=q('.out'),hd=q('#xBar em'),MGX=/[?&]mac=1/.test(location.search);let g=null,k1='',k2='',pl=null;
     const W=()=>bar.clientWidth-28,px=t=>14+t/(totalDur()||1)*W(),tm=x=>Math.max(0,Math.min(totalDur(),(x-14)/W()*totalDur()));
@@ -7158,6 +7165,50 @@ async function saveBlob(blob,name){
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);
 }
 $('saveBtn').onclick=()=>{if(lastBlob)saveBlob(lastBlob,lastName);};
+/* ---------- esportazione e apertura del progetto in un file .arnocut (con o senza le clip) ---------- */
+// formato: «ARNOCUT1», 4 byte con la lunghezza dell'intestazione, intestazione JSON (progetto ed elenco dei file), poi i file uno dopo l'altro
+const PJ_SPEED=()=>nativeSave()?25:/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent))?120:250;   // MB al secondo, stima prudente
+function pjFmtB(b){const m=b/1048576;return m<1?Math.max(1,Math.round(b/1024))+' KB':m<1000?(m<10?m.toFixed(1):Math.round(m))+' MB':(m/1024).toFixed(2).replace('.',',')+' GB';}
+function pjFmtT(sec){sec=Math.max(1,Math.round(sec));return sec<60?sec+' s':sec<3600?Math.floor(sec/60)+' min '+String(sec%60).padStart(2,'0')+' s':Math.floor(sec/3600)+' h '+Math.round(sec%3600/60)+' min';}
+function pjMediaBytes(){const seen=new Set();let b=0,n=0;for(const m of media){const k=m.fkey||m.mid;if(seen.has(k))continue;seen.add(k);b+=(m.file&&m.file.size)||m.size||0;n++;}return {b,n};}
+function pjSync(){const el=$('pjInfo'),go=$('pjGo');if(!el)return;const all=(document.querySelector('input[name=pjM]:checked')||{}).value!=='none',M=pjMediaBytes(),js=14000+items.length*700+ovl.length*600+titles.length*500,bytes=(all?M.b:0)+js;
+  if(!items.length&&!media.length){el.textContent='Il progetto è vuoto.';go.disabled=true;return;}go.disabled=busy||exporting;
+  el.innerHTML='Spazio necessario: <b>'+pjFmtB(bytes)+'</b>'+(all?' · '+M.n+(M.n===1?' file':' file'):'')+'<br>Tempo stimato: <b>circa '+pjFmtT(bytes/1048576/PJ_SPEED()+(all?M.n*.15:0)+.5)+'</b>'+
+    (all?'':'<br><span class="pjN">Senza le clip il file contiene solo il montaggio: per riaprirlo su un altro dispositivo servono gli stessi file video e foto.</span>');}
+async function projExport(){if(busy||exporting)return;const all=(document.querySelector('input[name=pjM]:checked')||{}).value!=='none';
+  await stopPlay();await saveNow();if(!curProj){setStatus('Il progetto è vuoto.',true);return;}
+  const rec=await dbGet('projects',curProj.id);if(!rec){setStatus('Non trovo il progetto nell’archivio.',true);return;}
+  const go=$('pjGo');go.disabled=true;const t0=performance.now();
+  try{setStatus('Preparo il progetto…');const files=[],parts=[];let off=0,miss=0;
+    if(all)for(const m of rec.media||[]){if(!m.fkey||files.some(f=>f.fkey===m.fkey))continue;const f=await dbGet('files',m.fkey);if(!f||!f.blob){miss++;continue;}files.push({fkey:m.fkey,name:m.name,type:f.blob.type||'',size:f.blob.size,off});parts.push(f.blob);off+=f.blob.size;}
+    const te=new TextEncoder(),hdr=te.encode(JSON.stringify({app:'ARNOCUT',v:1,clip:all,ver:VERSION,made:Date.now(),rec,files})),head=new Uint8Array(12);head.set(te.encode('ARNOCUT1'));new DataView(head.buffer).setUint32(8,hdr.length,true);
+    const blob=new Blob([head,hdr,...parts],{type:'application/octet-stream'}),name=((rec.name||'Progetto').replace(/[^\p{L}\p{N} ._-]+/gu,' ').replace(/\s+/g,' ').trim()||'Progetto')+(all?'':' - senza clip')+'.arnocut';
+    await saveBlob(blob,name);const sec=(performance.now()-t0)/1000;
+    setStatus('Progetto esportato: '+name+' · '+pjFmtB(blob.size)+(sec>3?' in '+pjFmtT(sec):'')+(miss?' · '+miss+' file non trovati nell’archivio':''),!!miss);}
+  catch(e){setStatus('Esportazione del progetto non riuscita: '+(e&&e.message||e),true);}finally{go.disabled=false;}}
+async function projImport(file){if(!file)return;await stopPlay();
+  try{const h=new Uint8Array(await file.slice(0,12).arrayBuffer());if(h.length<12||new TextDecoder().decode(h.slice(0,8))!=='ARNOCUT1')throw new Error('non è un progetto ARNOCUT');
+    const n=new DataView(h.buffer).getUint32(8,true),H=JSON.parse(await file.slice(12,12+n).text()),base=12+n,rec=H.rec;if(!rec||!rec.id)throw new Error('il file è rovinato');
+    setStatus('Apro il progetto «'+rec.name+'»…');let k=0;
+    for(const f of H.files||[]){k++;setStatus('Copio i file del progetto… '+k+'/'+H.files.length);if(!(await dbGet('files',f.fkey)))await dbPut('files',{key:f.fkey,blob:new Blob([file.slice(base+f.off,base+f.off+f.size)],{type:f.type||''})});}
+    if(await dbGet('projects',rec.id)){rec.id='p'+Date.now();rec.name=rec.name+' copia';}rec.updated=Date.now();
+    const miss=[];for(const m of rec.media||[])if(m.fkey&&!miss.some(q=>q.fkey===m.fkey)&&!(await dbGet('files',m.fkey)))miss.push(m);
+    await dbPut('projects',rec);
+    if(!miss.length){await openProject(rec.id);return;}
+    pjMissAsk(rec,miss);}
+  catch(e){setStatus('Non riesco ad aprire il file: '+(e&&e.message||e),true);}}
+// progetto senza clip arrivato da un altro dispositivo: si chiedono i file che mancano, riconosciuti dal nome (o dalla grandezza)
+function pjMissAsk(rec,miss){let d=$('pjMiss');if(d)d.remove();d=document.createElement('div');d.id='pjMiss';
+  d.innerHTML='<b>Mancano '+miss.length+(miss.length===1?' file':' file')+' del progetto</b><p></p><div><button type="button" class="btn sm" data-a="pick">Scegli i file…</button><button type="button" class="btn sm" data-a="open">Apri lo stesso</button></div>';
+  d.querySelector('p').textContent=miss.slice(0,6).map(m=>m.name).join(', ')+(miss.length>6?'…':'');document.body.appendChild(d);
+  const inp=$('impMiss');
+  d.onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a==='open'){d.remove();await openProject(rec.id);return;}
+    inp.value='';inp.onchange=async()=>{const got=[...inp.files];let ok=0;
+      for(const m of miss){const nm=String(m.name||'').toLowerCase(),g=got.find(f=>f.name===m.name)||got.find(f=>f.name.toLowerCase()===nm)||got.find(f=>m.size&&f.size===m.size);if(g){await dbPut('files',{key:m.fkey,blob:g});ok++;}}
+      d.remove();await openProject(rec.id);setStatus(ok===miss.length?'Tutti i file ritrovati: progetto aperto.':'Ritrovati '+ok+' file su '+miss.length+'.',ok<miss.length);};inp.click();};}
+$('impProj').onclick=()=>{const i=$('impFile');i.value='';i.click();};$('impFile').onchange=()=>projImport($('impFile').files[0]);
+$('pjGo').onclick=projExport;document.querySelectorAll('input[name=pjM]').forEach(x=>x.onchange=pjSync);
+
 
 /* ---------- esportazione del fotogramma nella posizione attuale, alla risoluzione originale ---------- */
 let frameBusyExp=false;
