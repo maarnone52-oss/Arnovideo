@@ -769,8 +769,8 @@ html.pag .tclip .tiles i{background-size:auto 100%}html.pag.lowV .tclip .tgrip{t
 html.pag #alane{top:var(--yA);height:var(--hA)}html.pag #alane .aclip{height:var(--hA)}html.pag #alane .aclip.none::after{top:calc(50% - 6px)}html.pag #wave{top:var(--yA)}html.pag #mlane{top:var(--yM);height:var(--hM)}html.pag .mclip{height:var(--hM)}html.pag .mclip .trim::before,html.pag .oclip .trim::before{top:20%;height:60%;max-height:16px}html.pag #kzone{top:calc(264px + var(--hX))}
 html.pag.lowA .mclip .mname{top:-2px}html.pag.lowA .mclip .mvol{bottom:-1px}html.pag.lowA #alane .atrim::before{top:2px;bottom:2px}
 #tkRow{position:relative;flex:none;padding-left:17px}
-@keyframes plBl{50%{background:#2a2006;color:#ffc44d;border-color:#7a5000}}
-html.pag #mirrorBox .mini .btn.play.blink,#vfWin .vfT [data-v=play].blink{animation:plBl 1s steps(1,end) infinite}
+@keyframes plBl{0%,45%{opacity:1}50%,95%{opacity:.28}}
+html.pag #mirrorBox .mini .btn.play.blink,#vfWin .vfT [data-v=play].blink{animation:plBl 1s linear infinite!important}
 html.pag #mirrorBox .mini .btn.clp{font-family:ui-monospace,Menlo,monospace;letter-spacing:-1px}
 #vfBtn{display:none}
 html.mac.pag #vfBtn{display:block;position:absolute;z-index:6;left:calc(50% + var(--sw,300px) / 2 - 78px);top:calc(var(--sh,169px) - 31px);height:26px;min-width:30px;padding:0 8px;border:0;border-radius:7px;background:rgba(20,22,26,.62);color:#fff;font:700 13px system-ui,sans-serif;cursor:pointer}
@@ -1812,7 +1812,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.69.0';
+const VERSION='2.70.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
