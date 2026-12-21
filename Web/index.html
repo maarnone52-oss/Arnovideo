@@ -776,7 +776,7 @@ html.mac.pag.wide #vfBtn{left:62px}html.mac.pag #vfBtn.on{background:#8a93ef;col
 #vfWin[hidden]{display:none}
 #vfWin .vfH{flex:none;display:flex;align-items:center;gap:6px;height:30px;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
 #vfWin .vfH b{flex:1;font:700 12px -apple-system,system-ui,sans-serif;color:#c9ceff}
-#vfWin button{height:22px;padding:0 8px;border:0;border-radius:6px;background:#2a2e38;color:#e8eaee;font:600 11.5px -apple-system,system-ui,sans-serif;cursor:pointer}
+#vfWin button{height:22px;padding:0 8px;white-space:nowrap;border:0;border-radius:6px;background:#2a2e38;color:#e8eaee;font:600 11.5px -apple-system,system-ui,sans-serif;cursor:pointer}
 #vfWin button:hover{background:#8a93ef;color:#0b0d1a}
 #vfWin canvas{flex:1 1 auto;min-height:0;width:100%;background:#000;border-radius:6px;object-fit:contain;cursor:pointer}
 #vfWin .vfT{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;height:30px;margin-top:6px}
@@ -1809,7 +1809,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.67.0';
+const VERSION='2.68.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -3104,11 +3104,14 @@ function vfOn(){return !!(VF.el&&!VF.el.hidden);}
 function vfSt(){let o={};try{o=JSON.parse(localStorage.getItem('arnovideo-vf'))||{};}catch(e){}return o;}
 function vfSave(){const e=VF.el;if(!e)return;try{localStorage.setItem('arnovideo-vf',JSON.stringify({x:e.offsetLeft,y:e.offsetTop,w:e.offsetWidth}));}catch(_){}}
 function vfAr(){const c=$('cv');return c.width/Math.max(1,c.height);}
-function vfSize(w,x,y){const e=VF.el,bar=e.querySelector('.vfH').offsetHeight+e.querySelector('.vfT').offsetHeight+12;w=Math.max(240,Math.min(innerWidth-8,w));let h=w/vfAr()+bar;if(h>innerHeight-8){h=innerHeight-8;w=(h-bar)*vfAr();}
-  e.style.width=Math.round(w)+'px';e.style.height=Math.round(h)+'px';if(x!==undefined){e.style.left=Math.round(Math.max(0,Math.min(innerWidth-w,x)))+'px';e.style.top=Math.round(Math.max(0,Math.min(innerHeight-h,y)))+'px';}}
+function vfTop(){const m=$('menuBar'),r=m&&m.offsetParent?m.getBoundingClientRect():null;return Math.max(30,r?Math.round(r.bottom)+4:30);}
+function vfSize(w,x,y){const e=VF.el,bar=e.querySelector('.vfH').offsetHeight+e.querySelector('.vfT').offsetHeight+12;const T0=vfTop();w=Math.max(380,Math.min(innerWidth-8,w));let h=w/vfAr()+bar;if(h>innerHeight-T0-4){h=innerHeight-T0-4;w=(h-bar)*vfAr();}
+  e.style.width=Math.round(w)+'px';e.style.height=Math.round(h)+'px';if(x!==undefined){e.style.left=Math.round(Math.max(0,Math.min(innerWidth-w,x)))+'px';e.style.top=Math.round(Math.max(T0,Math.min(innerHeight-h,y)))+'px';}}
 function vfDraw(){VF.raf=requestAnimationFrame(vfDraw);const on=vfOn(),po=VF.pop&&!VF.pop.closed;if(!on&&!po){cancelAnimationFrame(VF.raf);VF.raf=0;return;}
-  if(VF.ver===cvVer&&!playing)return;VF.ver=cvVer;const cv=$('cv');
-  const put=(c,W,H)=>{const d=Math.min(2,window.devicePixelRatio||1),w=Math.max(2,Math.min(1920,Math.round(W*d))),h=Math.max(2,Math.round(w/vfAr()));if(c.width!==w||c.height!==h){c.width=w;c.height=h;}try{c.getContext('2d').drawImage(cv,0,0,w,h);}catch(e){}};
+  const P=nat&&nat.shown?nat.pair:null;if(!P&&VF.ver===cvVer&&!playing)return;VF.ver=cvVer;const cv=$('cv');
+  const vd=(g,v,w,h,al)=>{const vw=v.videoWidth,vh=v.videoHeight;if(!vw||v.readyState<2)return;const k=($('fit').value==='cover'?Math.max:Math.min)(w/vw,h/vh),W=vw*k,H=vh*k;g.globalAlpha=al;g.drawImage(v,(w-W)/2,(h-H)/2,W,H);g.globalAlpha=1;};
+  const put=(c,W,H)=>{const d=Math.min(2,window.devicePixelRatio||1),w=Math.max(2,Math.min(1920,Math.round(W*d))),h=Math.max(2,Math.round(w/vfAr()));if(c.width!==w||c.height!==h){c.width=w;c.height=h;}const g=c.getContext('2d');
+    try{if(P){g.fillStyle='#000';g.fillRect(0,0,w,h);if(P[0])vd(g,P[0],w,h,1);if(P[1])vd(g,P[1],w,h,Math.max(0,Math.min(1,P[2])));}else g.drawImage(cv,0,0,w,h);}catch(e){}};
   if(on){const c=$('cvF');put(c,c.clientWidth||640,c.clientHeight);}
   if(po){const c=VF.pc;put(c,VF.pop.innerWidth,VF.pop.innerHeight);}
   const t=$('vfClock');if(t){const v=fmtTC(playT);if(t.textContent!==v)t.textContent=v;}const b=VF.el&&VF.el.querySelector('[data-v=play]');if(b){const v=playing?'❚❚':'▶︎';if(b.textContent!==v)b.textContent=v;}}
@@ -3130,7 +3133,7 @@ function vfOpen(on){if(!VF.el){const e=VF.el=document.createElement('div');e.id=
     let g=null;const H=e.querySelector('.vfH'),G=e.querySelector('.vfG');
     H.addEventListener('pointerdown',ev=>{if(ev.target.closest('button'))return;ev.preventDefault();g={m:'m',id:ev.pointerId,x:ev.clientX,y:ev.clientY,l:e.offsetLeft,t:e.offsetTop};try{H.setPointerCapture(ev.pointerId);}catch(_){}});
     G.addEventListener('pointerdown',ev=>{ev.preventDefault();g={m:'r',id:ev.pointerId,x:ev.clientX,w:e.offsetWidth};try{G.setPointerCapture(ev.pointerId);}catch(_){}});
-    const mv=ev=>{if(!g||ev.pointerId!==g.id)return;if(g.m==='m'){e.style.left=Math.max(0,Math.min(innerWidth-e.offsetWidth,g.l+ev.clientX-g.x))+'px';e.style.top=Math.max(0,Math.min(innerHeight-e.offsetHeight,g.t+ev.clientY-g.y))+'px';}else{vfSize(g.w+ev.clientX-g.x);vfRun();}};
+    const mv=ev=>{if(!g||ev.pointerId!==g.id)return;if(g.m==='m'){e.style.left=Math.max(0,Math.min(innerWidth-e.offsetWidth,g.l+ev.clientX-g.x))+'px';e.style.top=Math.max(vfTop(),Math.min(innerHeight-e.offsetHeight,g.t+ev.clientY-g.y))+'px';}else{vfSize(g.w+ev.clientX-g.x);vfRun();}};
     const up=ev=>{if(!g||ev.pointerId!==g.id)return;g=null;vfSave();};[H,G].forEach(x=>{x.addEventListener('pointermove',mv);x.addEventListener('pointerup',up);x.addEventListener('pointercancel',up);});
     window.addEventListener('resize',()=>{if(vfOn())vfSize(e.offsetWidth,e.offsetLeft,e.offsetTop);});}
   const e=VF.el;if(!on&&!e.hidden)vfSave();e.hidden=!on;document.documentElement.classList.toggle('vfon',on);const b=$('vfBtn');if(b){b.classList.toggle('on',on);b.title=on?'Riaggancia il video':'Stacca il video in una finestra mobile';}
@@ -5326,13 +5329,13 @@ const vplayers=[];
 function vplayer(k){if(!vplayers[k]){const v=makeVideo();v.muted=true;vplayers[k]={v,src:null};}return vplayers[k];}
 /* play nella Timeline (iPhone/iPad): si guarda il video vero, senza passare da una copia disegnata. Così i fotogrammi li scandisce il telefono e non se ne perdono */
 const natPool=[];
-const nat=PAG?(function(){let a=null,b=null,old=null,oldT=0,v0=0,w=0;
+const nat=PAG?(function(){let a=null,b=null,old=null,oldT=0,v0=0,w=0,al0=0;
   const st=(v,o,z)=>{const q=v.style;if(q.opacity!==o)q.opacity=o;if(q.zIndex!==z)q.zIndex=z;};
   function paint(al,be){const n=performance.now();if(old&&n-oldT>120)old=null;for(const {v} of natPool){if(v===a)st(v,be==null?'1':String(be),old?'3':'2');else if(v===b)st(v,String(Math.max(.01,al)),'3');else if(v===old)st(v,'1','1');else st(v,'0.01','1');}}
   const N={player(k){if(!natPool[k]){const v=makeVideo();v.muted=true;v.className='scr';v.style.transition='none';$('mirrorBox').appendChild(v);natPool[k]={v,src:null};}return natPool[k];},
-    get shown(){return a;},
+    get shown(){return a;},get pair(){return [a,b,al0];},
     // a: clip di sotto; b: clip che entra, con opacità al; be: opacità di a quando sotto entra una foto
-    set(x,y,al,be){if(x!==a){if(a&&x&&y==null){old=a===x?null:a;oldT=performance.now();}a=x;}b=y||null;const f=$('fit').value==='cover'?'cover':'contain';for(const v of [a,b])if(v){if(v.style.objectFit!==f)v.style.objectFit=f;const g=v===b?'transparent':'#000';if(v.style.backgroundColor!==g)v.style.backgroundColor=g;}paint(al||0,be);},
+    set(x,y,al,be){al0=al||0;if(x!==a){if(a&&x&&y==null){old=a===x?null:a;oldT=performance.now();}a=x;}b=y||null;const f=$('fit').value==='cover'?'cover':'contain';for(const v of [a,b])if(v){if(v.style.objectFit!==f)v.style.objectFit=f;const g=v===b?'transparent':'#000';if(v.style.backgroundColor!==g)v.style.backgroundColor=g;}paint(al||0,be);},
     hide(){a=b=old=null;paint(0);},
     // dopo lo stop il video resta sullo schermo finché sotto non c'è il fotogramma esatto
     stopped(){v0=cvVer;w=0;requestAnimationFrame(N.watch);},
