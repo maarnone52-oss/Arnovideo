@@ -1858,7 +1858,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.119.0';
+const VERSION='2.120.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -3639,7 +3639,7 @@ function renderLib(){
     c.querySelector('.cname').textContent=m.name;
     box.appendChild(c);});
   delete box.dataset.g;if(PAG&&libF==='bg')box.appendChild(fnUI(false));
-  if(PAG&&libF==='amb')for(const k of ['Album','Stanze','Orizzonti','Archeologia','Natura'].flatMap(g=>Object.keys(ROOMS).filter(k=>ROOMS[k].g===g))){if(box.dataset.g!==ROOMS[k].g){box.dataset.g=ROOMS[k].g;const h=document.createElement('div');h.className='ambh';h.textContent=ROOMS[k].g;box.appendChild(h);}const m=roomMedia(k),n=ovl.filter(c=>c.media===m).length,c=document.createElement('div');c.className='clip amb'+(n?' inT':'');c.innerHTML='<div class="lthumb" style="background-image:url('+roomThumb(k)+')"></div><div class="cbody"><div class="cname"></div><div class="cdur">3D</div>'+(n?'<span class="used">✓<em> IN USO</em>'+(n>1?' ×'+n:'')+'</span>':'')+'<div class="cbtns"><button type="button" class="btn xs" data-amb="'+k+'">＋ Metti'+(n?'':' come fondo')+'</button>'+(n?'<button type="button" class="btn xs rmv" data-ambx="'+k+'">✕ Togli</button>':'')+'</div></div>';c.querySelector('.cname').textContent=m.name;box.appendChild(c);}
+  if(PAG&&libF==='amb')for(const k of [...new Set(['Album','Stanze','Spettacolo','Orizzonti','Archeologia','Natura',...Object.values(ROOMS).map(r=>r.g)])].flatMap(g=>Object.keys(ROOMS).filter(k=>ROOMS[k].g===g))){if(box.dataset.g!==ROOMS[k].g){box.dataset.g=ROOMS[k].g;const h=document.createElement('div');h.className='ambh';h.textContent=ROOMS[k].g;box.appendChild(h);}const m=roomMedia(k),n=ovl.filter(c=>c.media===m).length,c=document.createElement('div');c.className='clip amb'+(n?' inT':'');c.innerHTML='<div class="lthumb" style="background-image:url('+roomThumb(k)+')"></div><div class="cbody"><div class="cname"></div><div class="cdur">3D</div>'+(n?'<span class="used">✓<em> IN USO</em>'+(n>1?' ×'+n:'')+'</span>':'')+'<div class="cbtns"><button type="button" class="btn xs" data-amb="'+k+'">＋ Metti'+(n?'':' come fondo')+'</button>'+(n?'<button type="button" class="btn xs rmv" data-ambx="'+k+'">✕ Togli</button>':'')+'</div></div>';c.querySelector('.cname').textContent=m.name;box.appendChild(c);}
   libTab(libF);box.scrollTop=had===libF?st:0;$('allBtn').disabled=!media.length||busy;
 }
 $('lib').addEventListener('click',e=>{const ax=e.target.closest('[data-ambx]');if(ax){const m=roomMedia(ax.dataset.ambx);useOff(c=>c.media===m,m.name);return;}const am=e.target.closest('[data-amb]');if(am){if(!busy)roomAdd(am.dataset.amb);return;}const row=e.target.closest('.clip');if(!row)return;
