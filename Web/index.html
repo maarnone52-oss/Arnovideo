@@ -902,7 +902,7 @@ html.pag #ttRack{padding:8px!important;gap:8px;position:relative;overflow:hidden
 #cvT{display:block;width:100%;height:100%}
 #ttBar{position:relative;width:100%;height:96px;flex:none;border-radius:8px;background:#0b0c0e;box-shadow:inset 0 0 0 1px #2a2d33;overflow:hidden}
 #ttBar::before{content:"";position:absolute;left:0;right:0;top:57px;bottom:0;background:linear-gradient(#0b0c0e,#121418);border-top:1px solid #2a2d33}
-#ttRack.side #ttBar{height:90px}#ttIn{position:absolute;left:0;top:0;height:57px;will-change:transform}
+#ttRack.side #ttBar{height:90px}#ttRul{position:absolute;left:0;top:58px;width:100%;height:30px;pointer-events:none;z-index:1}#ttIn{position:absolute;left:0;top:0;height:57px;will-change:transform}
 html.pag #ttBar .roll{top:0;bottom:0}#ttSeg{position:absolute;inset:0 18px}#ttSeg>*{position:absolute;pointer-events:none;box-sizing:border-box}
 #ttSeg u{top:0;bottom:0;width:1px;background:#343941}
 #ttSeg b{top:6px;bottom:7px;border-radius:5px;background:#5b4a86;border:1px solid #b47cff;color:#fff;font:600 10px/16px Helvetica,Arial,sans-serif;padding:0 4px;overflow:hidden;white-space:nowrap}
@@ -7516,6 +7516,16 @@ if(PAG&&ovE)(function(){const root=document.documentElement,on=()=>root.classLis
   ['pointerup','pointercancel','lostpointercapture'].forEach(n=>scr.addEventListener(n,up));
   /* ----- barra del tempo con i titoli: stesso motore della Timeline (striscia che scorre davvero, inerzia di iOS) */
   const PD=18,head=$('ttPos'),inn=$('ttIn'),Z=$('ttZ');let bw=0,zm=1,sx=0,hx=-1,ix='';
+  /* righello del tempo sotto i titoli, come quello della timeline: si ingrandisce e scorre con la barra */
+  const RU=document.createElement('canvas');RU.id='ttRul';bar.appendChild(RU);let rK='';
+  function rul(){const d=Math.min(2,window.devicePixelRatio||1),W=bw,H=30,D=totalDur()||0,k=[W,zm.toFixed(4),sx.toFixed(1),D,d].join();if(k===rK||W<50)return;rK=k;
+    if(RU.width!==Math.round(W*d)||RU.height!==H*d){RU.width=Math.round(W*d);RU.height=H*d;}const g=RU.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);if(!D)return;
+    const p=pxs(),ST=[1/FPS,2/FPS,5/FPS,.5,1,2,5,10,15,30,60,120,300,600],st=ST.find(q=>q*p>=78)||600,mi=ST.slice().reverse().find(q=>q<st&&q*p>=9&&Math.abs(st/q-Math.round(st/q))<1e-6)||st;
+    const fm=t=>st>=1?Math.floor(t/60)+':'+String(Math.round(t)%60).padStart(2,'0'):fmtT(t),a=Math.max(0,Math.floor(sx/p/mi)*mi),b=Math.min(D,(sx+W)/p);
+    g.strokeStyle='rgba(255,255,255,.22)';g.lineWidth=1;g.beginPath();for(let t=a;t<=b+1e-6;t+=mi){const x=Math.round(X(t)-sx+PD)+.5;if(Math.abs(t/st-Math.round(t/st))<1e-6)continue;g.moveTo(x,1);g.lineTo(x,7);}g.stroke();
+    g.strokeStyle='rgba(255,255,255,.5)';g.fillStyle='rgba(235,238,245,.8)';g.font='600 11px -apple-system,Helvetica,sans-serif';g.textAlign='left';g.beginPath();
+    for(let t=Math.floor(a/st)*st;t<=b+1e-6;t+=st){const x=Math.round(X(t)-sx+PD)+.5;g.moveTo(x,1);g.lineTo(x,13);g.fillText(fm(t),x+3,25);}g.stroke();
+    {const x=Math.round(X(D)-sx+PD)+.5;g.strokeStyle='#ff4530';g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke();}}
   const zMax=()=>Math.max(1,totalDur()/2),view=()=>Math.max(1,bw-2*PD),pxs=()=>view()*zm/(totalDur()||1),X=t=>t*pxs();   // al massimo si vedono 2 secondi
   const clampS=()=>{sx=Math.max(0,Math.min(view()*(zm-1),sx));};
   function keep(x){const w=view();if(x>sx+w-18)sx=x-w+18;else if(x<sx+8)sx=x-8;clampS();}
@@ -7546,10 +7556,10 @@ if(PAG&&ovE)(function(){const root=document.documentElement,on=()=>root.classLis
     window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);}
   // zoom: il segno rosso resta fermo dov'è
   function zoom(v){if(!items.length)return;const o=X(playT)-sx;zm=Math.max(1,Math.min(zMax(),v));sx=X(playT)-o;clampS();keep(X(playT));place();}
-  /* Mac, solo mouse: la rotella sulla barra ingrandisce o riduce il tempo attorno al puntatore; lo scorrimento laterale del trackpad va avanti e indietro */
+  /* Mac, solo mouse: la rotella sulla barra ingrandisce o riduce il tempo come nella timeline: il segno rosso resta fermo (se è fuori vista va al centro); lo scorrimento laterale del trackpad va avanti e indietro */
   let wf=null;if(/[?&]mac=1/.test(location.search))bar.addEventListener('wheel',e=>{if(!items.length||exporting)return;e.preventDefault();e.stopPropagation();const k=e.deltaMode===1?24:1,r=bar.getBoundingClientRect(),ax=Math.max(0,Math.min(view(),e.clientX-r.left-PD));
     if(Math.abs(e.deltaX)>Math.abs(e.deltaY)){sx+=e.deltaX*k;clampS();wf=playT;place();return;}
-    const t=(ax+sx)/pxs(),d=Math.max(-200,Math.min(200,e.deltaY*k));zm=Math.max(1,Math.min(zMax(),zm*Math.exp(-d*.003)));sx=X(t)-ax;clampS();wf=playT;place();},{capture:true,passive:false});
+    const hx=X(playT)-sx,vis=hx>=0&&hx<=view(),c=vis?hx:view()/2,d=Math.max(-200,Math.min(200,e.deltaY*k));zm=Math.max(1,Math.min(zMax(),zm*Math.exp(-d*.003)));sx=X(playT)-c;clampS();wf=null;place();},{capture:true,passive:false});
   const zSet=e=>{const q=Z.getBoundingClientRect(),f=Math.max(0,Math.min(1,(e.clientX-q.left)/q.width));if(zw==='v')vZoom(Math.pow(VM,f));else zoom(Math.pow(zMax(),f));};let zk='';
   function zLab(){const D=totalDur()||0,m=zMax(),v=zw==='v',n=[zw,v?vz:zm,D].join();if(n===zk)return;zk=n;Z.lastChild.style.left=(v?Math.log(vz)/Math.log(VM)*100:m>1?Math.log(zm)/Math.log(m)*100:0)+'%';const t=D/zm;$('ttZl').textContent=v?vz.toFixed(1)+'×':t>=60?fmtS(t):fmtT(t+1e-6);
     for(const b of ['zv','zb'])rk.querySelector('[data-t='+b+']').classList.toggle('on',b==='z'+zw);}
@@ -7558,7 +7568,7 @@ if(PAG&&ovE)(function(){const root=document.documentElement,on=()=>root.classLis
   ['pointerup','pointercancel'].forEach(n=>Z.addEventListener(n,()=>{zo=false;Z.classList.remove('drag');}));
   // a ogni fotogramma: barra, segno rosso e cursore dello zoom
   function place(){bw=bar.clientWidth;if(bw<50)return;if(zm>zMax())zm=zMax();const x=X(playT),w=view();if(playing&&(x<sx||x>sx+w-10)&&zm>1)sx=x-w*.3;else if(!playing&&wf!==playT){wf=null;keep(x);}clampS();
-    const n=[bw,zm.toFixed(3),sx.toFixed(1),totalDur()].join();if(n!==ix){ix=n;inn.style.width=(w*zm+2*PD)+'px';inn.style.transform='translate3d('+(-sx)+'px,0,0)';}
+    const n=[bw,zm.toFixed(3),sx.toFixed(1),totalDur()].join();if(n!==ix){ix=n;inn.style.width=(w*zm+2*PD)+'px';inn.style.transform='translate3d('+(-sx)+'px,0,0)';}rul();
     zLab();
     const p=PD+x-sx;if(Math.abs(p-hx)>.02){hx=p;head.style.transform='translate3d('+p+'px,0,0)';}if(!playing)roll.sync();}
   // titolo precedente o successivo: dal titolo scelto se il segno rosso è lì, altrimenti dal segno rosso
