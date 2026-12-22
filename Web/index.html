@@ -1857,7 +1857,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.95.0';
+const VERSION='2.96.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -6043,7 +6043,7 @@ const film=(function(){if(!PAG||!window.createImageBitmap)return null;
   /* --- archivio sul dispositivo --- */
   let dbp=null;const DB=()=>dbp||(dbp=new Promise((s,n)=>{const q=indexedDB.open('arnovideo-pellicola',1);q.onupgradeneeded=()=>q.result.createObjectStore('f',{keyPath:'key'});q.onsuccess=()=>s(q.result);q.onerror=()=>n(q.error);}));
   const st=async(mode,fn)=>{const d=await DB();return new Promise((s,n)=>{const t=d.transaction('f',mode),q=fn(t.objectStore('f'));t.oncomplete=()=>s(q&&q.result);t.onerror=t.onabort=()=>n(t.error);});};
-  const keyOf=m=>m.fkey?m.fkey+'|'+(m.size||0):null;
+  const keyOf=m=>m.fkey?'p2|'+m.fkey+'|'+(m.size||0):null;/* p2: le pellicole salvate prima potevano contenere fotogrammi di un altro video */
   async function load(m,r){r.loaded=true;const k=keyOf(m);if(!k)return;try{const o=await st('readonly',s=>s.get(k));if(!o||Math.abs(o.step-r.step)>1e-6)return;
       o.i.forEach((i,q)=>{if(!r.b[i]){r.b[i]=new Blob([o.d[q]],{type:'image/jpeg'});r.n++;tot++;}});}catch(e){}}
   async function save(m,r){const k=keyOf(m);if(!k||!r.dirty)return;r.dirty=false;try{const i=[],d=[];for(let q=0;q<r.b.length;q++)if(r.b[q]){i.push(q);d.push(await r.b[q].arrayBuffer());}
@@ -6055,7 +6055,7 @@ const film=(function(){if(!PAG||!window.createImageBitmap)return null;
   function need(m,r){const s=new Set();ALL().forEach(c=>{if(c.media!==m&&c.mid!==m.mid||c.type!=='vid')return;const a=Math.max(0,Math.floor(((c.tin||0)-.3)/r.step)),z=Math.min(Math.floor((m.dur-.02)/r.step),Math.ceil((srcT(c,c.dur)+.3)/r.step));for(let i=a;i<=z;i++)if(!r.b[i])s.add(i);});return [...s].sort((a,b)=>a-b);}
   function total(m,r){const s=new Set();ALL().forEach(c=>{if(c.media!==m)return;const a=Math.max(0,Math.floor((c.tin||0)/r.step)),z=Math.min(Math.floor((m.dur-.02)/r.step),Math.ceil(srcT(c,c.dur)/r.step));for(let i=a;i<=z;i++)s.add(i);});return s.size;}
   const c0=document.createElement('canvas');
-  function grab(m,r,i){if(r.b[i]||i<0||!vid.videoWidth)return null;const k=Math.min(1,SIDE/Math.max(vid.videoWidth,vid.videoHeight)),w=Math.round(vid.videoWidth*k),h=Math.round(vid.videoHeight*k);if(c0.width!==w||c0.height!==h){c0.width=w;c0.height=h;}
+  function grab(m,r,i){if(r.b[i]||i<0||!vid.videoWidth||vid.dataset.url!==m.url||vid.seeking)return null;const k=Math.min(1,SIDE/Math.max(vid.videoWidth,vid.videoHeight)),w=Math.round(vid.videoWidth*k),h=Math.round(vid.videoHeight*k);if(c0.width!==w||c0.height!==h){c0.width=w;c0.height=h;}
     c0.getContext('2d').drawImage(vid,0,0,w,h);return new Promise(s=>c0.toBlob(b=>{if(b&&!r.b[i]){r.b[i]=b;r.n++;tot++;r.dirty=true;}s();},'image/jpeg',.72));}
   // fa scorrere il video muto a velocità alta e raccoglie i fotogrammi; se non parte, li cerca uno a uno
   async function pass(m,r,rate){let list=need(m,r);if(!list.length)return true;
@@ -6063,7 +6063,7 @@ const film=(function(){if(!PAG||!window.createImageBitmap)return null;
     vid.muted=true;const t0=list[0]*r.step;vid.currentTime=t0+.001;try{await once(vid,'seeked',5000);}catch(e){}
     let alive=true,stall=performance.now(),lt=-1,pend=0,got=0;vid.playbackRate=rate;try{await vid.play();}catch(e){alive=false;}
     if(!alive){for(const i of list.filter((v,q)=>q%3===0)){if(!free()||!media.includes(m))return false;vid.currentTime=i*r.step+.001;try{await once(vid,'seeked',3000);}catch(e){}await grab(m,r,i);bar();}return true;}
-    let vf=null;const useVf=!!vid.requestVideoFrameCallback;if(useVf){const cb=(n,md)=>{vf=md.mediaTime;if(alive)vid.requestVideoFrameCallback(cb);take(vf);};vid.requestVideoFrameCallback(cb);}
+    let vf=null;const useVf=!!vid.requestVideoFrameCallback;if(useVf){const cb=(n,md)=>{if(!alive||vid.dataset.url!==m.url)return;vf=md.mediaTime;vid.requestVideoFrameCallback(cb);take(vf);};/* un richiamo rimasto da un passaggio di prima non deve mettere il fotogramma di un altro video in questa pellicola */vid.requestVideoFrameCallback(cb);}
     function take(t){const i=Math.round(t/r.step);if(Math.abs(i*r.step-t)>r.step*.75||r.b[i]||pend>2)return;const p=grab(m,r,i);if(p){got++;pend++;p.then(()=>pend--);}}
     try{while(true){await new Promise(s=>requestAnimationFrame(s));if(!free()||!media.includes(m))return false;const t=vid.currentTime,now=performance.now();
         if(t!==lt){lt=t;stall=now;}else if(now-stall>2500)return true;if(vf==null&&now-stall<2500)take(t);
