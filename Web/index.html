@@ -1857,7 +1857,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.93.0';
+const VERSION='2.94.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -5984,6 +5984,8 @@ const live=(function(){if(!PAG)return null;const mb=$('mirrorBox');let busy=fals
         sv.style.objectFit=$('fit').value==='cover'?'cover':'contain';
         if(Math.abs(sv.currentTime-tg)>.012){const done=new Promise(ok=>{const v=sv,f=()=>{v.removeEventListener('seeked',f);ok();};v.addEventListener('seeked',f);setTimeout(f,400);});
           if(fast)sv.fastSeek(tg);else sv.currentTime=tg;await done;
+          /* lo spostamento non è ancora finito: il lettore mostra ancora l'immagine del punto di prima, quindi non si fa vedere (si aspetta, o si passa al punto nuovo) */
+          {const t0=performance.now();while(sv.seeking&&want===null&&headDrag&&performance.now()-t0<4000)await sleep(25);if(sv.seeking&&want!==null)continue;}
           if(fast&&Math.abs(sv.currentTime-tg)>.7){m._fs=(m._fs||0)+1;if(m._fs>2)m._far=true;}   // pochi punti di salto rapido in questo file: si va di preciso
           tick('video');}
         if(headDrag&&sv.readyState>=2){vT=t;show(sv,it);}else if(!headDrag)break;}}
