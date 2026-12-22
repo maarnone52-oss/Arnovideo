@@ -1857,7 +1857,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.97.0';
+const VERSION='2.98.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -6219,7 +6219,7 @@ let jogFine=false;   // rotella jog a passo lento: servono i fotogrammi esatti, 
 let restT=0;
 function showFrame(t){if(window.arnoFx&&window.arnoFx.on&&!exporting)t=Math.max(window.arnoFx.a,Math.min(window.arnoFx.b-1/FPS,t));if(!headDrag&&!playing&&!exporting)t=Math.floor(t*FPS+.02)/FPS;setT(t);cutAutoOpen();clearTimeout(restT);
   if(headDrag&&PAG){seekWant=null;const tt=window.arnoPag.cur==='Titoli';if(cutWin.open&&!tt)return;   // in Tagli il filmato è coperto: si aggiorna all'arrivo
-    if(film&&film.draw(playT))restT=setTimeout(()=>{if(headDrag&&!playing)exactFrame();},130);   // fermo col dito giù: fotogramma esatto
+    if(film&&film.draw(playT))restT=setTimeout(()=>{if(headDrag&&!playing)live.move(playT,true);},130);   /* fermo col dito giù: il lettore di scorrimento va nel punto preciso (si mostra solo quando c'è davvero) */
     else if(tt)exactFrame();   // pagina Titoli: si vede la copia disegnata, non il lettore
     else{live.move(playT);restT=setTimeout(()=>{if(headDrag&&!playing)live.move(playT,true);},110);}
     return;}
@@ -6240,9 +6240,9 @@ const okC=document.createElement('canvas');let okLast=null;   // copia verificat
 async function frameOk(it,target,tok){let ref=film?await film.ref(it.media,target):null;if(ref)ref=ref.slice();const rm=ref?prMean(ref):0;
   for(let k=0;k<4;k++){if(playing||exporting||tok!==rollTok||seekWant!==null)return false;
     {const q=pvSize(),z=Math.min(1,Math.max(q.w,q.h)/Math.max(pv.videoWidth,pv.videoHeight)),ow=Math.max(2,Math.round(pv.videoWidth*z)),oh=Math.max(2,Math.round(pv.videoHeight*z));if(okC.width!==ow||okC.height!==oh){okC.width=ow;okC.height=oh;}const y=okC.getContext('2d');y.fillStyle='#000';y.fillRect(0,0,ow,oh);try{y.drawImage(pv,0,0,ow,oh);}catch(e){}}
-    const a=probe(okC).slice(),m=prMean(a),dark=m<2.5,old=okLast&&okLast.m===it.media&&Math.abs(okLast.t-target)>.02&&prDiff(a,okLast.a)<.6;   // identico a quello di prima in un altro punto
+    const a=probe(okC).slice(),m=prMean(a),dark=m<2.5,old=okLast&&(okLast.m!==it.media||Math.abs(okLast.t-target)>.02)&&prDiff(a,okLast.a)<.6;   // identico a quello di prima in un altro punto
     if(ref?(prDiff(a,ref)<26&&!(dark&&rm>6)&&!(old&&prDiff(a,ref)>2.5)):!dark){okLast={m:it.media,t:target,a};return true;}
-    if(k===3){if(!dark&&!old)return true;break;}
+    if(k===3){if(!dark&&!old&&!ref)return true;break;}
     if(k===2){const u=pv.dataset.url;pv.src=u;pv.load();try{await once(pv,'loadedmetadata',5000);}catch(e){}}
     pv.currentTime=Math.max(0,target+(k%2?-.003:.003));try{await once(pv,'seeked',1500);}catch(e){}await sleep(40+50*k);}
   if(!ref)return true;   // davvero un fotogramma nero
