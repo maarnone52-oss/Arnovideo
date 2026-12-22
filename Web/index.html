@@ -7534,7 +7534,7 @@ if(PAG&&ovE)(function(){const root=document.documentElement,on=()=>root.classLis
   const tAt=e=>Math.max(0,Math.min(totalDur(),(e.clientX-bar.getBoundingClientRect().left-PD+sx)/pxs()));
   const roll=window.arnoMk({box:bar,ids:['rollT'],head,k:()=>1,x:X,t:x=>Math.max(0,Math.min(totalDur(),x/pxs())),end:()=>X(totalDur()),snap:snapT,follow:keep,
     tap(e,was){const t=tAt(e),m=9/pxs(),x=sorted().reverse().find(y=>t>=y.t-m&&t<=y.t+y.d+m),up=e.clientY-bar.getBoundingClientRect().top<34;
-      if(x&&up&&x.id!==sel){sel=x.id;sync();goTo(x);return;}jumpTo(snapT(X(t),6)/pxs()).then(()=>{if(was&&!playing&&resumeAfter(true))startPlay();});},
+      if(x&&up&&x.id!==sel){sel=x.id;sync();goTo(x);return;}if(!x&&sel!=null){sel=null;sync();}   /* clic fuori dai titoli: nessun titolo scelto, tornano i colori normali */jumpTo(snapT(X(t),6)/pxs()).then(()=>{if(was&&!playing&&resumeAfter(true))startPlay();});},
     mouse(d){let g=null;d.addEventListener('pointerdown',async e=>{if(e.pointerType!=='mouse'||exporting||!items.length)return;e.preventDefault();unlockPv();try{d.setPointerCapture(e.pointerId);}catch(_){}const me=g={x:e.clientX,mv:false};await stopPlay();me.go=true;});
       d.addEventListener('pointermove',e=>{if(!g||e.pointerType!=='mouse')return;if(Math.abs(e.clientX-g.x)>3)g.mv=true;if(g.go&&g.mv){headDrag=true;showFrame(tAt(e));}});
       ['pointerup','pointercancel'].forEach(n=>d.addEventListener(n,e=>{if(!g||e.pointerType!=='mouse')return;const m=g;g=null;headDrag=false;if(m.mv)showFrame(playT);else if(n==='pointerup')this.tap(e,false);}));}});
@@ -7594,7 +7594,7 @@ if(PAG&&ovE)(function(){const root=document.documentElement,on=()=>root.classLis
   // la barra si allarga o scorre: la linea segue
   (function f(){requestAnimationFrame(f);const S=$('ttSeg');if(!S||document.hidden)return;for(const b of S.querySelectorAll('b'))if(b.clientWidth!==b._w){segEnv();break;}})();
   /* ----- disegno: pagina Titoli e sovrimpressione sulla Timeline */
-  function titShow(x){if(ied&&ied.x===x)return 0;if(playing||x.id!==sel)return titAlpha(x,playT);return inside(x)?1:.45;}
+  function titShow(x){if(ied&&ied.x===x)return 0;if(playing||x.id!==sel)return titAlpha(x,playT);return inside(x)?titAlpha(x,playT):.45;}   /* anche a video fermo il titolo scelto si vede con la sua dissolvenza e il suo livello (inviluppo verde) */
   let k1='',k2='',lt=0,pl=null;
   function loop(t){requestAnimationFrame(loop);if(document.hidden)return;
     if(here()||rk._seen){const tr=playT.toFixed(titles.some(x=>x.mv)?3:2)+playing+sel;rk._seen=here();const r=Math.min(3,window.devicePixelRatio||1),w=Math.round(scr.clientWidth*r),h=Math.round(scr.clientHeight*r),n=[cvVer,ovE?ovE.ver:0,titRev,tr,w,h,filmOn,!!drag,grid,vz,vl,vt,typing].join();
