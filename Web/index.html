@@ -1857,7 +1857,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.94.0';
+const VERSION='2.95.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -3302,7 +3302,15 @@ function vfDraw(){VF.raf=requestAnimationFrame(vfDraw);const on=vfOn(),po=VF.pop
     const d=Math.min(2,window.devicePixelRatio||1),W=Math.min(2560,Math.round(R.width*d)),H=Math.round(W*R.height/R.width);if(c.width!==W||c.height!==H){c.width=W;c.height=H;}
     const B=mb.getBoundingClientRect(),L=(R.left-B.left+mb.scrollLeft)+'px',T=(R.top-B.top+mb.scrollTop)+'px',Wc=R.width+'px',Hc=R.height+'px';
     if(c.style.left!==L)c.style.left=L;if(c.style.top!==T)c.style.top=T;if(c.style.width!==Wc)c.style.width=Wc;if(c.style.height!==Hc)c.style.height=Hc;if(c.hidden)c.hidden=false;
-    try{vfComp(g,W,H,R,$('cv'));}catch(err){}}
+    try{mainComp(g,W,H,R);}catch(err){}}
+  /* si sceglie una sola sorgente, senza mescolare strati: in play i lettori con la loro opacità di dissolvenza, mentre si trascina il lettore di scorrimento
+     solo se è quello mostrato, altrimenti il disegno a piena risoluzione. Sopra: elementi e titoli. */
+  function vid(g,v,W,H,a){const iw=v.videoWidth,ih=v.videoHeight;if(!iw||v.readyState<2||v.seeking)return;const k=(v.style.objectFit==='cover'?Math.max:Math.min)(W/iw,H/ih),cw=iw*k,ch=ih*k;g.globalAlpha=a;g.drawImage(v,(W-cw)/2,(H-ch)/2,cw,ch);g.globalAlpha=1;}
+  function mainComp(g,W,H,R){g.globalAlpha=1;g.fillStyle='#000';g.fillRect(0,0,W,H);const cv=$('cv');if(cv&&cv.width&&items.length)g.drawImage(cv,0,0,W,H);
+    if(playing&&nat){const [a,b]=nat.pair;for(const v of [a,b]){if(!v)continue;const o=parseFloat(v.style.opacity);if(o>.02)vid(g,v,W,H,Math.min(1,o));}}
+    else if(live&&live.visible&&live.el)vid(g,live.el,W,H,1);
+    const sx=W/R.width,sy=H/R.height;for(const id of ['ovO','titO']){const e=$(id);if(!e||!e.width||!e.height)continue;const s=getComputedStyle(e);if(s.display==='none'||s.visibility==='hidden'||+s.opacity<=.02)continue;
+      const r=e.getBoundingClientRect();if(r.width<2)continue;g.globalAlpha=Math.min(1,+s.opacity);g.drawImage(e,(r.left-R.left)*sx,(r.top-R.top)*sy,r.width*sx,r.height*sy);g.globalAlpha=1;}}
   requestAnimationFrame(tick);})();
 function vfComp(g,W,H,R,cv){g.globalAlpha=1;g.fillStyle='#000';g.fillRect(0,0,W,H);const sx=W/R.width,sy=H/R.height,mb=$('mirrorBox');
   const L=[...mb.querySelectorAll(':scope>canvas,:scope>video')].map((e,i)=>({e,i,s:getComputedStyle(e)})).filter(o=>o.e.id!=='cvM'&&o.s.display!=='none'&&o.s.visibility!=='hidden'&&+o.s.opacity>.02).sort((a,b)=>(parseInt(a.s.zIndex)||0)-(parseInt(b.s.zIndex)||0)||a.i-b.i);
@@ -6003,7 +6011,7 @@ const live=(function(){if(!PAG)return null;const mb=$('mirrorBox');let busy=fals
     if(n-gt<900){vT=T;show(sv,it);}const o=(ct-tin)/ks;if(o>=it.dur-.02||sv.ended){try{sv.pause();}catch(e){}gi=null;return Math.min(totalDur(),S+it.dur-(xf>0?xf:0)+.001);}
     return Math.max(T,S+o);}
   function halt(){gi=null;gs=0;if(!sv)return;try{if(!sv.paused)sv.pause();sv.playbackRate=1;if(!s2.paused)s2.pause();}catch(e){}}
-  return {move,hide,settle,glide,halt,tick,get text(){return st.txt;},get visible(){return !!shown;}};})();
+  return {move,hide,settle,glide,halt,tick,get text(){return st.txt;},get visible(){return !!shown;},get el(){return shown;}};})();
 const film=(function(){if(!PAG||!window.createImageBitmap)return null;
   const F=new Map(),BM=new Map(),MAXBM=56,SIDE=480;let want=[],dec=0,lastI=new Map(),touchT=0,run=false,vid=null,tot=0;
   const stepOf=d=>Math.max(1/30,d/3600),rec=m=>{let r=F.get(m);if(!r){r={step:stepOf(m.dur||1),b:[],n:0,tries:0,bad:false,loaded:false,dirty:false};F.set(m,r);}return r;};
