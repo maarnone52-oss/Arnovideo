@@ -3570,9 +3570,14 @@ function seqT(L){return L.length?Math.max(...L.map(c=>c.start+c.dur)):playT;}
 const musSeq=k=>seqT(music.filter(m=>(m.tr||0)===(k?1:0))),ovSeq=k=>seqT(ovT(k||0));
 // primo posto libero da t in poi, abbastanza lungo per d secondi
 function freeT(L,t,d){for(const c of L.slice().sort((a,b)=>a.start-b.start))if(c.start<t+d-.002&&c.start+c.dur>t+.002)t=c.start+c.dur;return t;}
+/* nuovo elemento sopra: parte dal segno rosso; se in quella traccia il posto è occupato va nella prima traccia sopra libera; -1 = tutte piene */
+function ovSlot(t,d,k0){k0=k0||0;for(let j=0;j<OVMAX;j++){const k=(k0+j)%OVMAX;if(freeT(ovT(k),t,d)<=t+.002)return k;}return -1;}
+function fileSay(t,err){setStatus(t,err);let q=document.getElementById('fileSay');if(!q){q=document.createElement('div');q.id='fileSay';q.style.cssText='position:fixed;left:50%;bottom:28px;transform:translateX(-50%);max-width:min(640px,90vw);z-index:9999;padding:12px 18px;border-radius:10px;font:600 14px/1.35 -apple-system,Helvetica,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.5);pointer-events:none;text-align:center';document.body.appendChild(q);}
+  q.textContent=t;q.style.background=err?'#3a1512':'#14263a';q.style.color=err?'#ffb4a8':'#cfe6ff';q.style.border='1px solid '+(err?'#ff4530':'#56bcff');q.hidden=false;clearTimeout(fileSay.t);fileSay.t=setTimeout(()=>{q.hidden=true;},err?7000:4000);}
+const ovFull=n=>fileSay((n>1?'Non c’è posto per '+n+' elementi':'Non c’è posto')+' dal segno rosso in poi: tutte le '+OVMAX+' tracce sopra sono occupate. Sposta il segno rosso in un punto libero, oppure fai spazio in una traccia.',true);
 function pickAdd(up,at,T,tk){tk=tk||0;const L=pick.slice(),n=L.length;if(!n)return;let t=0;
   if(libF==='aud'){pushUndo(n+' audio nella musica '+(up?2:1));for(const m of L){const c=mkMusic(m,musSeq(up),0,null,1,up?1:0);music.push(c);selMusic=c.id;}selId=null;}
-  else if(up){if(!items.length){setStatus('Prima metti almeno una clip nella traccia principale.',true);return;}pushUndo(n+' elementi sopra');t=T==null?ovSeq(tk):T;for(const m of L){const c=mkOv(m,t);c.tk=tk;c.start=t=freeT(ovT(tk),t,c.dur);ovl.push(c);t+=c.dur;selOvl=c.id;}selId=selMusic=null;}
+  else if(up){if(!items.length){setStatus('Prima metti almeno una clip nella traccia principale.',true);return;}if(T==null){t=playT;const C=L.map(m=>mkOv(m,0)),P=[];for(const c of C){const k=ovSlot(t,c.dur,tk);if(k<0){ovFull(n);return;}P.push([c,k,t]);t+=c.dur;}pushUndo(n+' elementi sopra');for(const [c,k,a] of P){c.tk=k;c.start=a;ovl.push(c);selOvl=c.id;}selId=selMusic=null;}else{pushUndo(n+' elementi sopra');t=T;for(const m of L){const c=mkOv(m,t);c.tk=tk;c.start=t=freeT(ovT(tk),t,c.dur);ovl.push(c);t+=c.dur;selOvl=c.id;}selId=selMusic=null;}}
   else{pushUndo('aggiunta di '+n+' elementi');const C=L.map(m=>mkClip(m));items.splice(at==null?items.length:at,0,...C);selId=C[n-1].id;selMusic=null;}
   pick.length=0;render();setStatus(n===1?'Aggiunto 1 elemento.':'Aggiunti '+n+' elementi.');}
 function dropMedia(L){for(const m of L){const i=media.indexOf(m);if(i>=0)media.splice(i,1);for(const A of [music,ovl,items])for(let k=A.length-1;k>=0;k--)if(A[k].media===m)A.splice(k,1);}}
@@ -3619,7 +3624,7 @@ $('lib').addEventListener('click',e=>{const ax=e.target.closest('[data-ambx]');i
   if(b.dataset.a==='add'){pushUndo('aggiunta di «'+m.name+'»');
     if(m.type==='aud'){const mc=mkMusic(m,musSeq(0));music.push(mc);selMusic=mc.id;selId=null;}else{items.push(mkClip(m));selId=items[items.length-1].id;selMusic=null;}render();}
   else if(b.dataset.a==='up'){if(m.type==='aud'){pushUndo('musica «'+m.name+'»');const mc=mkMusic(m,musSeq(1),0,null,1,1);music.push(mc);selMusic=mc.id;selId=null;}
-    else{if(!items.length){setStatus('Prima metti almeno una clip nella traccia principale.',true);return;}const k=+b.dataset.k||0;pushUndo('«'+m.name+'» sopra'+(ovN()>1||k?' '+(k+1):''));const c=mkOv(m,ovSeq(k));c.tk=k;ovl.push(c);selOvl=c.id;selId=selMusic=null;}render();}
+    else{if(!items.length){setStatus('Prima metti almeno una clip nella traccia principale.',true);return;}const c=mkOv(m,playT),k=ovSlot(playT,c.dur,+b.dataset.k||0);if(k<0){ovFull(1);return;}pushUndo('«'+m.name+'» sopra'+(ovN()>1||k?' '+(k+1):''));c.tk=k;c.start=playT;ovl.push(c);selOvl=c.id;selId=selMusic=null;if(k!==(+b.dataset.k||0))fileSay('«'+m.name+'» messo nella traccia sopra '+(k+1)+': la '+((+b.dataset.k||0)+1)+' al segno rosso era occupata.');}render();}
   else if(b.dataset.a==='min'){const q=lastUse(m);if(!q)return;pushUndo('tolto l’ultimo «'+m.name+'»');q.A.splice(q.A.indexOf(q.c),1);if(selId===q.c.id)selId=null;if(selMusic===q.c.id)selMusic=null;if(selOvl===q.c.id)selOvl=null;render();}
   else if(b.dataset.a==='aac'){toAAC(m);}
   else if(b.dataset.a==='mp4'){askMP4(m);}
