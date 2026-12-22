@@ -823,6 +823,7 @@ html.tema #vlane .oclip.ovv:not(.sel):not(.gs){border-color:rgba(111,151,177,.85
 #monW .mb{display:flex;gap:8px;width:100%}#monW .mb .btn{flex:1}
 html.mac.pag #monBtn{display:block;position:absolute;z-index:6;left:calc(50% + var(--sw,300px) / 2 - 118px);top:calc(var(--sh,169px) - 31px);height:26px;min-width:34px;padding:0 6px;border:0;border-radius:7px;background:rgba(0,0,0,.55);color:#fff;font-size:14px;cursor:pointer}
 html.mac.pag.wide #monBtn{left:calc(var(--sw,300px) - 118px)}#monBtn{display:none}html.mac.pag #monBtn.on{background:#46c86e;color:#062}#mirrorBox.tagli #monBtn{display:none}html.hdm #monBtn{display:none!important}
+#mirrorBox.cvp .scr{opacity:0!important}
 #tlDiv{display:none;position:absolute;left:40px;right:0;top:-11px;height:12px;cursor:ns-resize;z-index:6;touch-action:none}
 #tlDiv::after{content:'';position:absolute;left:50%;top:4px;width:70px;height:4px;margin-left:-35px;border-radius:2px;background:rgba(255,255,255,.22);transition:background .15s}
 #tlDiv:hover::after,#tlDiv.on::after{background:#8a93ef;width:110px;margin-left:-55px}
@@ -1856,7 +1857,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.90.0';
+const VERSION='2.91.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -3974,7 +3975,15 @@ let rollTok=0,mirSoft=0,filmOn=false,mirrorNow=()=>{};
   let ver=-1;
   const mirW=()=>hdOn?1920:document.documentElement.classList.contains('mac')?Math.max(trHi?1280:640,pvCap()):trHi?1280:640;
   mirrorNow=()=>{const cv=$('cv'),w=Math.min(mirW(),cv.width),h=Math.round(w*cv.height/cv.width);if(c2.width!==w||c2.height!==h){c2.width=w;c2.height=h;}x2.globalAlpha=1;try{x2.drawImage(cv,0,0,w,h);ver=cvVer;}catch(e){}};
-  function loop(t){requestAnimationFrame(loop);if(PAG&&playing&&!document.hidden&&ver!==cvVer)mirrorNow();   /* in play la copia segue il filmato: a tempo fisso si perdeva un fotogramma ogni tanto */
+  /* sul Mac anche in play l'immagine passa dal disegno (come nella finestra staccata e nel video esportato): il lettore del browser mostra i video HDR/colore
+     con un'altra luminosità, e in pausa l'immagine cambiava */
+  const mb=$('mirrorBox'),isMac=()=>document.documentElement.classList.contains('mac');
+  function cvPlay(){let on=false;try{if(nat&&nat.shown&&!trIn(playT)){const [a,b]=nat.pair,L=locate(playT),c=items[L.i];
+      if(a&&!b&&a.readyState>=2&&a.videoWidth&&c&&c.type==='vid'&&natIs(a,c)){const cv=$('cv'),{w,h}=pvSize();if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;fitCv();}
+        const x=cv.getContext('2d');x.globalAlpha=1;x.fillStyle='#000';x.fillRect(0,0,w,h);drawFit(x,a,a.videoWidth,a.videoHeight,w,h,$('fit').value,c);cvVer++;on=true;}}}catch(e){on=false;}
+    if(mb.classList.contains('cvp')!==on)mb.classList.toggle('cvp',on);return on;}
+  function loop(t){requestAnimationFrame(loop);if(PAG&&isMac()){if(playing&&!document.hidden)cvPlay();else if(mb.classList.contains('cvp')&&!(nat&&nat.shown))mb.classList.remove('cvp');}
+    if(PAG&&playing&&!document.hidden&&ver!==cvVer)mirrorNow();   /* in play la copia segue il filmato: a tempo fisso si perdeva un fotogramma ogni tanto */
     const soft=performance.now()<mirSoft&&!playing;if(document.hidden||t-last<(headDrag||soft?10:33))return;last=t;
     const cv=$('cv');const w=Math.min(hdOn?1920:document.documentElement.classList.contains('mac')?pvCap():640,cv.width),h=Math.round(w*cv.height/cv.width);
     if(c2.width!==w||c2.height!==h){c2.width=w;c2.height=h;ver=-1;}
@@ -6248,8 +6257,9 @@ async function drawAt(t){
     if(playing||exporting||tok!==rollTok)return;vT=t;x.fillStyle='#000';x.fillRect(0,0,w,h);if(PAG&&!inX)drawFit(x,okC,okC.width,okC.height,w,h,mode,it);else drawFit(x,pv,pv.videoWidth,pv.videoHeight,w,h,mode,it);drawNext();}
 }
 /* pausa: si tiene proprio l'immagine che il lettore stava mostrando (stesso istante, piena risoluzione), invece di cercarne un'altra: niente salto indietro né sfarfallio */
+function natIs(v,c){const u=playUrl(c),P=natPool.find(q=>q&&q.v===v);return !!(P&&P.src===u||v.dataset&&v.dataset.url===u||v.currentSrc===u||v.src===u);}
 function pauseGrab(){try{const v=nat.shown,L=locate(playT),c=items[L.i];if(!c||c.type!=='vid'||!v||v.readyState<2||!v.videoWidth||trIn(playT))return false;
-    const u=playUrl(c),P=natPool.find(q=>q&&q.v===v);if(!(P&&P.src===u||v.dataset&&v.dataset.url===u||v.currentSrc===u||v.src===u))return false;
+    if(!natIs(v,c))return false;
     const lt=(v.currentTime-(c.tin||0))/spd(c);if(!(lt>-0.05&&lt<c.dur+0.05))return false;
     const tl=Math.max(0,Math.min(totalDur(),startOf(L.i)+Math.max(0,Math.min(c.dur-1/FPS,lt)))),t=Math.floor(tl*FPS+.02)/FPS;
     const cv=$('cv'),{w,h}=pvSize();if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;fitCv();}const x=cv.getContext('2d');x.globalAlpha=1;x.fillStyle='#000';x.fillRect(0,0,w,h);drawFit(x,v,v.videoWidth,v.videoHeight,w,h,$('fit').value,c);
