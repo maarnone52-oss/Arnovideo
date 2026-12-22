@@ -1857,7 +1857,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.92.0';
+const VERSION='2.93.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -6019,16 +6019,16 @@ const film=(function(){if(!PAG||!window.createImageBitmap)return null;
   async function ref(m,t){const r=F.get(m);if(!r||!r.n)return null;const i=near(r.b,Math.max(0,Math.round(t/r.step)),Math.ceil(.12/r.step));if(i<0)return null;let b=bmp(m,i);if(!b){try{b=await createImageBitmap(r.b[i]);}catch(e){return null;}BM.set(id(m,i),b);}return probe(b);}
   async function paint(t){const L=locate(t),it=items[L.i];if(!it||it.type!=='vid')return;await ref(it.media,srcT(it,Math.min(L.off,Math.max(0,it.dur-.03))));const o=off;off=false;try{draw(t);}finally{off=o;}mirrorNow();}
   let late=false,lq=0;function later(){if(lq)return;lq=requestAnimationFrame(()=>{lq=0;if(late&&headDrag)draw(playT);});}
-  let held=0,seen=0,off=false,lastJ=null,lastT=0;
+  let held=0,seen=0,off=false,lastJ=null,lastT=0,shT=-99;
   function draw(t){if(inBlack(t)){const cv=$('cv'),{w,h}=pvSize();if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;fitCv();}const x=cv.getContext('2d');filmOn=true;lastJ=null;lastT=t;rollTok++;cvVer++;x.globalAlpha=1;x.fillStyle='#000';x.fillRect(0,0,w,h);if(live.visible){mirrorNow();live.hide();}return true;}
     if(off||!items.length)return false;const L=locate(t),it=items[L.i],nI=items[L.i+1],xf=nI?xfOf(L.i+1):0,inX=xf>0&&L.off>=it.dur-xf,nl=inX?L.off-(it.dur-xf):0;
     {const back=t<lastT-1e-6;if(Math.abs(t-lastT)>1e-6)lastT=t;const there=(c,lt)=>{if(!c||c.type!=='vid')return true;const r=F.get(c.media);if(!r||!r.n)return false;if(r.ok)return true;const i=Math.round(srcT(c,lt)/r.step);return near(r.b,i,Math.ceil((back?.34:.14)/r.step))>=0;};
       if(!there(it,L.off)||inX&&!there(nI,nl))return false;}   // qui non c'è ancora: si usa il video vero
     const src=(c,lt)=>c.type==='img'?{b:c.el,ok:true,img:c}:pick(c.media,srcT(c,Math.min(lt,Math.max(0,c.dur-.03))));
     const a=src(it,L.off),b=inX?src(nI,nl):null;if(!a||inX&&!b)return false;
-    late=!a.ok||!!(b&&!b.ok);markCur(L.i);seen++;if(!a.b)held++;if(seen>=40){if(held>14)off=true;seen=held=0;}if(!a.b)return true;   // ancora un istante: resta l'immagine di prima
+    late=!a.ok||!!(b&&!b.ok);markCur(L.i);seen++;if(!a.b)held++;if(seen>=40){if(held>14)off=true;seen=held=0;}if(!a.b){if(Math.abs(t-shT)>0.6)return false;return true;}   // ancora un istante: resta l'immagine di prima (solo se è di un punto vicino; se no si usa il video vero, invece di mostrare un'immagine di un'altra parte)
     const cv=$('cv'),{w,h}=pvSize();if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;fitCv();}const x=cv.getContext('2d'),mode=$('fit').value;
-    if(a.b!==lastJ){lastJ=a.b;live.tick('pellicola');}vT=t;filmOn=true;rollTok++;cvVer++;x.globalAlpha=1;x.fillStyle='#000';x.fillRect(0,0,w,h);const put=(o,c)=>o.img?drawFit(x,o.b,o.img.w,o.img.h,w,h,mode,c):drawFit(x,o.b,o.b.width,o.b.height,w,h,mode,c);put(a,it);
+    if(a.b!==lastJ){lastJ=a.b;live.tick('pellicola');}vT=t;shT=t;filmOn=true;rollTok++;cvVer++;x.globalAlpha=1;x.fillStyle='#000';x.fillRect(0,0,w,h);const put=(o,c)=>o.img?drawFit(x,o.b,o.img.w,o.img.h,w,h,mode,c):drawFit(x,o.b,o.b.width,o.b.height,w,h,mode,c);put(a,it);
     if(b&&b.b){const z=trBeg(x,nI.tz,nl/xf);put(b,nI);trEnd(x,z);}if(live.visible){mirrorNow();live.hide();}return true;}
   /* --- archivio sul dispositivo --- */
   let dbp=null;const DB=()=>dbp||(dbp=new Promise((s,n)=>{const q=indexedDB.open('arnovideo-pellicola',1);q.onupgradeneeded=()=>q.result.createObjectStore('f',{keyPath:'key'});q.onsuccess=()=>s(q.result);q.onerror=()=>n(q.error);}));
