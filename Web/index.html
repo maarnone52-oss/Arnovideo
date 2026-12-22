@@ -1856,7 +1856,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.88.0';
+const VERSION='2.90.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -5209,7 +5209,21 @@ function vLev(c,t){const q=vGet(c),[a,b]=vR(c),m=c.dur-a-b;return m<.001?t<=a?q.
 const vDark=(cv,c,t)=>{if(!vOn(c))return;const a=vAlpha(c,t);if(a>=.998)return;const x=cv.getContext('2d');x.globalAlpha=1;x.fillStyle='rgba(0,0,0,'+(1-a).toFixed(4)+')';x.fillRect(0,0,cv.width,cv.height);};
 function vAlpha(c,t){if(c.off)return 0;const [a,b]=vR(c);let f=1;if(a>0)f=Math.min(f,t/a);if(b>0)f=Math.min(f,(c.dur-t)/b);return Math.max(0,Math.min(1,f))*vLev(c,t);}
 const vAt=(c,T)=>{const i=items.indexOf(c);return i<0?1:vAlpha(c,Math.max(0,Math.min(c.dur,(T==null?(vT!=null?vT:playT):T)-startOf(i))));};
-function drawFit(x,src,sw,sh,W,H,mode,clip){if(!sw||!sh)return;if(clip&&vOn(clip)){const a=vAt(clip);if(a<=.002)return;if(a<.998){const g0=x.globalAlpha;x.globalAlpha=g0*a;try{drawFit(x,src,sw,sh,W,H,mode,Object.assign(Object.create(clip),{vo:1,vo2:1,vfi:0,vfo:0}));}finally{x.globalAlpha=g0;}return;}}
+/* video interlacciati (due «field» per immagine, per esempio videocamere 50i): in play il lettore li mostra bene, ma il fotogramma preso dal file ha le righe pari e dispari
+   di due istanti diversi e i contorni in movimento si sdoppiano. Si riconoscono guardando l'immagine e si uniscono le due metà (da fermo e nel video esportato). */
+const IL={c:null,g:null,a:null,b:null};
+function ilScore(src,sw,sh){const W=Math.min(512,Math.round(sw)),H=Math.round(sh);if(!IL.c){IL.c=document.createElement('canvas');IL.g=IL.c.getContext('2d',{willReadFrequently:true});}
+  IL.c.width=W;IL.c.height=H;IL.g.drawImage(src,Math.max(0,(sw-W)/2),0,W,sh,0,0,W,H);const d=IL.g.getImageData(0,0,W,H).data;let n=0,t=0;
+  for(let y=0;y+34<=H;y+=32)for(let x0=0;x0+32<=W;x0+=32){let d1=0,d2=0;for(let yy=y;yy<y+33;yy++)for(let xx=x0;xx<x0+32;xx+=2){const i=(yy*W+xx)*4+1,v=d[i],v1=d[i+W*4];d1+=Math.abs(v-v1);if(yy<y+32)d2+=Math.abs(v-d[i+W*8]);}
+    d1/=33*16;d2/=32*16;if(d2>3){t++;if(d1>d2*1.1)n++;}}
+  return t>=8?n/t:0;}
+function ilCheck(m,src,sw,sh){if(!m||m.il!==undefined&&m.il!==null)return !!m.il;if(sh<300||src===IL.a||src===IL.b)return false;const now=performance.now(),k=m._ilk||(m._ilk={n:0,hit:0,t:0});if(now-k.t<600)return false;k.t=now;
+  let f=0;try{f=ilScore(src,sw,sh);}catch(e){m.il=false;return false;}k.n++;if(f>0.05)k.hit++;if(k.hit>=2||f>0.18){m.il=true;console.log('ARNOCUT video interlacciato',m.name,f.toFixed(2));}else if(k.n>=12)m.il=false;return !!m.il;}
+function deint(src,sw,sh){const W=Math.round(sw),H=Math.round(sh),h2=Math.max(1,Math.round(H/2));if(!IL.a){IL.a=document.createElement('canvas');IL.b=document.createElement('canvas');}
+  const a=IL.a,b=IL.b;if(a.width!==W||a.height!==h2){a.width=W;a.height=h2;}if(b.width!==W||b.height!==H){b.width=W;b.height=H;}
+  const ga=a.getContext('2d'),gb=b.getContext('2d');ga.imageSmoothingQuality=gb.imageSmoothingQuality='high';ga.drawImage(src,0,0,W,h2);gb.drawImage(a,0,0,W,H);return b;}
+function drawFit(x,src,sw,sh,W,H,mode,clip){if(!sw||!sh)return;
+  if(clip&&clip.type==='vid'&&clip.media&&src!==IL.b&&ilCheck(clip.media,src,sw,sh)&&sh>=300)src=deint(src,sw,sh);if(clip&&vOn(clip)){const a=vAt(clip);if(a<=.002)return;if(a<.998){const g0=x.globalAlpha;x.globalAlpha=g0*a;try{drawFit(x,src,sw,sh,W,H,mode,Object.assign(Object.create(clip),{vo:1,vo2:1,vfi:0,vfo:0}));}finally{x.globalAlpha=g0;}return;}}
   const k=mode==='cover'?Math.max(W/sw,H/sh):Math.min(W/sw,H/sh),w=sw*k,h=sh*k;
   if(clip&&flOn(clip)){const q=Math.min(1,4096/Math.max(w,h)),g=FLT.run(src,sw,sh,clip.fl,w*q,h*q,Math.max(W,H));if(g)src=g;}
   x.drawImage(src,(W-w)/2,(H-h)/2,w,h);}
@@ -6233,6 +6247,13 @@ async function drawAt(t){
   if(pv.readyState>=2){if(PAG&&!inX&&!await frameOk(it,target,tok)){if(film&&!playing&&!exporting&&tok===rollTok&&seekWant===null)film.paint(t);return;}   // meglio la pellicola che un'immagine sbagliata
     if(playing||exporting||tok!==rollTok)return;vT=t;x.fillStyle='#000';x.fillRect(0,0,w,h);if(PAG&&!inX)drawFit(x,okC,okC.width,okC.height,w,h,mode,it);else drawFit(x,pv,pv.videoWidth,pv.videoHeight,w,h,mode,it);drawNext();}
 }
+/* pausa: si tiene proprio l'immagine che il lettore stava mostrando (stesso istante, piena risoluzione), invece di cercarne un'altra: niente salto indietro né sfarfallio */
+function pauseGrab(){try{const v=nat.shown,L=locate(playT),c=items[L.i];if(!c||c.type!=='vid'||!v||v.readyState<2||!v.videoWidth||trIn(playT))return false;
+    const u=playUrl(c),P=natPool.find(q=>q&&q.v===v);if(!(P&&P.src===u||v.dataset&&v.dataset.url===u||v.currentSrc===u||v.src===u))return false;
+    const lt=(v.currentTime-(c.tin||0))/spd(c);if(!(lt>-0.05&&lt<c.dur+0.05))return false;
+    const tl=Math.max(0,Math.min(totalDur(),startOf(L.i)+Math.max(0,Math.min(c.dur-1/FPS,lt)))),t=Math.floor(tl*FPS+.02)/FPS;
+    const cv=$('cv'),{w,h}=pvSize();if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;fitCv();}const x=cv.getContext('2d');x.globalAlpha=1;x.fillStyle='#000';x.fillRect(0,0,w,h);drawFit(x,v,v.videoWidth,v.videoHeight,w,h,$('fit').value,c);
+    rollTok++;cvVer++;vT=t;setT(t);mirrorNow();if(nat.watch)requestAnimationFrame(nat.watch);return true;}catch(e){console.log('ARNOCUT pausa',e);return false;}}
 async function startPlay(){
   if(playing||busy||!items.length)return;
   if(window.arnoFx&&window.arnoFx.on&&!exporting){const f=window.arnoFx;if(playT<f.a-.02||playT>=f.b-.07)setT(f.a);}
@@ -6242,7 +6263,7 @@ async function startPlay(){
   runP=runSequence(null,playT).catch(e=>setStatus('Errore: '+e.message,true));
   await runP;
   const stopped=stopReq;playing=false;runP=null;$('playBtn').textContent='▶︎';setBusy(false);
-  setStatus(stopped?'In pausa.':'Fine.');if(nat&&(nat.shown||trIn(playT))&&!headDrag&&seekWant===null)showFrame(playT);   // sotto il video va messo il fotogramma esatto
+  setStatus(stopped?'In pausa.':'Fine.');if(nat&&(nat.shown||trIn(playT))&&!headDrag&&seekWant===null&&!(stopped&&pauseGrab()))showFrame(playT);   // sotto il video va messo il fotogramma esatto
 }
 async function stopPlay(){if(!playing)return;stopReq=true;await runP;while(playing)await sleep(10);}
 $('playBtn').onclick=()=>{unlockPv();if(window.arnoFx)window.arnoFx.free();if(playing)stopPlay();else startPlay();};
