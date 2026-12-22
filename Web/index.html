@@ -1857,7 +1857,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.98.0';
+const VERSION='2.99.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -3309,6 +3309,9 @@ function vfDraw(){VF.raf=requestAnimationFrame(vfDraw);const on=vfOn(),po=VF.pop
   function mainComp(g,W,H,R){g.globalAlpha=1;g.fillStyle='#000';g.fillRect(0,0,W,H);const cv=$('cv');if(cv&&cv.width&&items.length)g.drawImage(cv,0,0,W,H);
     if(playing&&nat){const [a,b]=nat.pair;for(const v of [a,b]){if(!v)continue;const o=parseFloat(v.style.opacity);if(o>.02)vid(g,v,W,H,Math.min(1,o));}}
     else if(live&&live.visible&&live.el)vid(g,live.el,W,H,1);
+    if(monDiag){let src='disegno ('+(cvWho||'?')+')';if(playing)src='riproduzione';else if(live&&live.visible&&live.el){const v=live.el;src='lettore '+(v.seeking?'IN MOVIMENTO ':'')+v.currentTime.toFixed(2)+'s file';}
+      const L=items.length?locate(playT):null,c=L?items[L.i]:null,tx=['segno '+playT.toFixed(2)+'  clip '+(L?L.i+1:'-')+(c&&c.type==='vid'?'  sorgente '+srcT(c,Math.min(L.off,c.dur)).toFixed(2)+'s':''),'si vede: '+src,'disegno sotto: '+(cvWho||'?')];
+      g.font=Math.round(H/22)+'px Menlo,monospace';const lh=Math.round(H/19);g.fillStyle='rgba(0,0,0,.65)';g.fillRect(0,0,W,lh*3+8);g.fillStyle='#ffe14d';tx.forEach((q,i)=>g.fillText(q,8,lh*(i+1)));}
     const sx=W/R.width,sy=H/R.height;for(const id of ['ovO','titO']){const e=$(id);if(!e||!e.width||!e.height)continue;const s=getComputedStyle(e);if(s.display==='none'||s.visibility==='hidden'||+s.opacity<=.02)continue;
       const r=e.getBoundingClientRect();if(r.width<2)continue;g.globalAlpha=Math.min(1,+s.opacity);g.drawImage(e,(r.left-R.left)*sx,(r.top-R.top)*sy,r.width*sx,r.height*sy);g.globalAlpha=1;}}
   requestAnimationFrame(tick);})();
@@ -5330,7 +5333,8 @@ function outSize(){
 }
 
 // anteprima più leggera: il riquadro è piccolo, basta al massimo 960 punti (l'esportazione resta a piena risoluzione)
-let hdOn=false;
+let hdOn=false,cvWho='',monDiag=false;try{monDiag=localStorage.getItem('arnocut-diag')==='1';}catch(e){}
+
 /* sul Mac lo schermo è grande: il fotogramma da fermo si disegna alla grandezza con cui si vede davvero (fino a 1920), così in pausa è nitido come in play */
 let pvCapV=960,pvCapT=0;function pvCap(){if(hdOn)return 1920;if(!document.documentElement.classList.contains('mac'))return 960;const n=performance.now();if(n-pvCapT<400)return pvCapV;pvCapT=n;
   let need=0,o=null;try{o=outSize();}catch(e){}if(!o||!o.w)o={w:16,h:9};const d=window.devicePixelRatio||1,ar=o.w/Math.max(1,o.h),side=(w,h)=>Math.max(w,h*ar)*(ar>=1?1:1/ar);
@@ -5973,7 +5977,7 @@ const live=(function(){if(!PAG)return null;const mb=$('mirrorBox');let busy=fals
   let sv=null,s2=null,relT=0;
   function mk(){clearTimeout(relT);if(sv)return;[sv,s2]=[0,1].map(()=>{const v=makeVideo();v.muted=true;v.className='scr';mb.appendChild(v);return v;});}
   function release(){clearTimeout(relT);relT=setTimeout(()=>{if(shown||headDrag||busy||!sv)return;[sv,s2].forEach(v=>{try{v.pause();v.removeAttribute('src');v.dataset.url='';v.load();}catch(e){}});},5000);}   // a riposo libera la memoria video
-  function show(v,it){if(flOn(it)||vOn(it)){const cv=$('cv'),{w,h}=pvSize(),x=cv.getContext('2d');if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;fitCv();}rollTok++;cvVer++;x.globalAlpha=1;x.fillStyle='#000';x.fillRect(0,0,w,h);drawFit(x,v,v.videoWidth,v.videoHeight,w,h,$('fit').value,it);mirrorNow();hide();return;}if(shown===v)return;[sv,s2].forEach(x=>{x.style.transition='none';x.style.opacity=x===v?'1':'0.01';});shown=v;}
+  function show(v,it){if(flOn(it)||vOn(it)){cvWho='copia lettore '+playT.toFixed(2);const cv=$('cv'),{w,h}=pvSize(),x=cv.getContext('2d');if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;fitCv();}rollTok++;cvVer++;x.globalAlpha=1;x.fillStyle='#000';x.fillRect(0,0,w,h);drawFit(x,v,v.videoWidth,v.videoHeight,w,h,$('fit').value,it);mirrorNow();hide();return;}if(shown===v)return;[sv,s2].forEach(x=>{x.style.transition='none';x.style.opacity=x===v?'1':'0.01';});shown=v;}
   function hide(soft){if(!shown)return;const v=shown;shown=null;v.style.transition=soft?'opacity .14s linear':'none';v.style.opacity='0.01';release();}
   // dito alzato: aspetta che il fotogramma esatto sia davvero sullo schermo, lo disegna sotto e solo allora toglie il video
   async function settle(){const tk=rollTok,still=()=>!headDrag&&!playing&&!exporting&&seekWant===null&&tk===rollTok;
@@ -6027,7 +6031,7 @@ const film=(function(){if(!PAG||!window.createImageBitmap)return null;
     for(let k=0;k<=R;k++){const a=bmp(m,j-k)||(k?bmp(m,j+k):null);if(a)return {b:a,ok:k===0};}return {b:null,ok:false};}
   // riferimento per il controllo del fotogramma, e disegno a segno fermo se il video non collabora
   async function ref(m,t){const r=F.get(m);if(!r||!r.n)return null;const i=near(r.b,Math.max(0,Math.round(t/r.step)),Math.ceil(.12/r.step));if(i<0)return null;let b=bmp(m,i);if(!b){try{b=await createImageBitmap(r.b[i]);}catch(e){return null;}BM.set(id(m,i),b);}return probe(b);}
-  async function paint(t){const L=locate(t),it=items[L.i];if(!it||it.type!=='vid')return;await ref(it.media,srcT(it,Math.min(L.off,Math.max(0,it.dur-.03))));const o=off;off=false;try{draw(t);}finally{off=o;}mirrorNow();}
+  async function paint(t){cvWho='pellicola-riserva '+t.toFixed(2);const L=locate(t),it=items[L.i];if(!it||it.type!=='vid')return;await ref(it.media,srcT(it,Math.min(L.off,Math.max(0,it.dur-.03))));const o=off;off=false;try{draw(t);}finally{off=o;}mirrorNow();}
   let late=false,lq=0;function later(){if(lq)return;lq=requestAnimationFrame(()=>{lq=0;if(late&&headDrag)draw(playT);});}
   let held=0,seen=0,off=false,lastJ=null,lastT=0,shT=-99;
   function draw(t){if(inBlack(t)){const cv=$('cv'),{w,h}=pvSize();if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;fitCv();}const x=cv.getContext('2d');filmOn=true;lastJ=null;lastT=t;rollTok++;cvVer++;x.globalAlpha=1;x.fillStyle='#000';x.fillRect(0,0,w,h);if(live.visible){mirrorNow();live.hide();}return true;}
@@ -6038,7 +6042,7 @@ const film=(function(){if(!PAG||!window.createImageBitmap)return null;
     const a=src(it,L.off),b=inX?src(nI,nl):null;if(!a||inX&&!b)return false;
     late=!a.ok||!!(b&&!b.ok);markCur(L.i);seen++;if(!a.b)held++;if(seen>=40){if(held>14)off=true;seen=held=0;}if(!a.b){if(Math.abs(t-shT)>0.6)return false;return true;}   // ancora un istante: resta l'immagine di prima (solo se è di un punto vicino; se no si usa il video vero, invece di mostrare un'immagine di un'altra parte)
     const cv=$('cv'),{w,h}=pvSize();if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;fitCv();}const x=cv.getContext('2d'),mode=$('fit').value;
-    if(a.b!==lastJ){lastJ=a.b;live.tick('pellicola');}vT=t;shT=t;filmOn=true;rollTok++;cvVer++;x.globalAlpha=1;x.fillStyle='#000';x.fillRect(0,0,w,h);const put=(o,c)=>o.img?drawFit(x,o.b,o.img.w,o.img.h,w,h,mode,c):drawFit(x,o.b,o.b.width,o.b.height,w,h,mode,c);put(a,it);
+    if(a.b!==lastJ){lastJ=a.b;live.tick('pellicola');}vT=t;shT=t;cvWho='pellicola '+t.toFixed(2)+(a.ok?'':' (vicina)');filmOn=true;rollTok++;cvVer++;x.globalAlpha=1;x.fillStyle='#000';x.fillRect(0,0,w,h);const put=(o,c)=>o.img?drawFit(x,o.b,o.img.w,o.img.h,w,h,mode,c):drawFit(x,o.b,o.b.width,o.b.height,w,h,mode,c);put(a,it);
     if(b&&b.b){const z=trBeg(x,nI.tz,nl/xf);put(b,nI);trEnd(x,z);}if(live.visible){mirrorNow();live.hide();}return true;}
   /* --- archivio sul dispositivo --- */
   let dbp=null;const DB=()=>dbp||(dbp=new Promise((s,n)=>{const q=indexedDB.open('arnovideo-pellicola',1);q.onupgradeneeded=()=>q.result.createObjectStore('f',{keyPath:'key'});q.onsuccess=()=>s(q.result);q.onerror=()=>n(q.error);}));
@@ -6275,7 +6279,7 @@ async function drawAt(t){
   if(pv.readyState<2){try{await once(pv,'loadeddata',2000);}catch(e){}}
   if(playing||exporting||tok!==rollTok)return;      // nel frattempo è ripartita la riproduzione, o il segno si è rimesso a scorrere
   if(pv.readyState>=2){if(PAG&&!inX&&!await frameOk(it,target,tok)){if(film&&!playing&&!exporting&&tok===rollTok&&seekWant===null)film.paint(t);return;}   // meglio la pellicola che un'immagine sbagliata
-    if(playing||exporting||tok!==rollTok)return;vT=t;x.fillStyle='#000';x.fillRect(0,0,w,h);if(PAG&&!inX)drawFit(x,okC,okC.width,okC.height,w,h,mode,it);else drawFit(x,pv,pv.videoWidth,pv.videoHeight,w,h,mode,it);drawNext();}
+    if(playing||exporting||tok!==rollTok)return;cvWho='esatto '+t.toFixed(2);vT=t;x.fillStyle='#000';x.fillRect(0,0,w,h);if(PAG&&!inX)drawFit(x,okC,okC.width,okC.height,w,h,mode,it);else drawFit(x,pv,pv.videoWidth,pv.videoHeight,w,h,mode,it);drawNext();}
 }
 /* pausa: si tiene proprio l'immagine che il lettore stava mostrando (stesso istante, piena risoluzione), invece di cercarne un'altra: niente salto indietro né sfarfallio */
 function natIs(v,c){const u=playUrl(c),P=natPool.find(q=>q&&q.v===v);return !!(P&&P.src===u||v.dataset&&v.dataset.url===u||v.currentSrc===u||v.src===u);}
@@ -6284,7 +6288,7 @@ function pauseGrab(){try{const v=nat.shown,L=locate(playT),c=items[L.i];if(!c||c
     const lt=(v.currentTime-(c.tin||0))/spd(c);if(!(lt>-0.05&&lt<c.dur+0.05))return false;
     const tl=Math.max(0,Math.min(totalDur(),startOf(L.i)+Math.max(0,Math.min(c.dur-1/FPS,lt)))),t=Math.floor(tl*FPS+.02)/FPS;
     const cv=$('cv'),{w,h}=pvSize();if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;fitCv();}const x=cv.getContext('2d');x.globalAlpha=1;x.fillStyle='#000';x.fillRect(0,0,w,h);drawFit(x,v,v.videoWidth,v.videoHeight,w,h,$('fit').value,c);
-    rollTok++;cvVer++;vT=t;setT(t);mirrorNow();if(nat.watch)requestAnimationFrame(nat.watch);return true;}catch(e){console.log('ARNOCUT pausa',e);return false;}}
+    cvWho='pausa '+t.toFixed(2);rollTok++;cvVer++;vT=t;setT(t);mirrorNow();if(nat.watch)requestAnimationFrame(nat.watch);return true;}catch(e){console.log('ARNOCUT pausa',e);return false;}}
 async function startPlay(){
   if(playing||busy||!items.length)return;
   if(window.arnoFx&&window.arnoFx.on&&!exporting){const f=window.arnoFx;if(playT<f.a-.02||playT>=f.b-.07)setT(f.a);}
@@ -7802,7 +7806,7 @@ document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return
       '-',
       ...(window.arnoPag?[{l:'Pagina Esporta',run:()=>window.arnoPag.go('esporta')}]:[]),
       {l:'Formato del video…',run:()=>window.arnoPag?window.arnoPag.go('esporta'):setTimeout(()=>show(M.findIndex(m=>m.t==='Impostazioni')),0),on:()=>!!$('fmt')}]},
-    {t:'Vista',items:[{l:'📡 Monitor wireless…',chk:()=>!!MW.code,run:()=>monOpen()},'-',{h:'Aspetto'},...[['palco','Palco (blu notte)'],['studio','Studio (grigio caldo)']].map(([k,l])=>({l,chk:()=>window.arnoTema.cur===k,run:()=>window.arnoTema(k,true)})),'-',...(document.documentElement.classList.contains('mac')?[{l:'Impaginazione ampia',chk:()=>document.documentElement.classList.contains('nx'),run:()=>window.arnoAmpia(!document.documentElement.classList.contains('nx'))},'-']:[]),
+    {t:'Vista',items:[{l:'📡 Monitor wireless…',chk:()=>!!MW.code,run:()=>monOpen()},{l:'🔍 Diagnosi del monitor',chk:()=>monDiag,run:()=>{monDiag=!monDiag;try{localStorage.setItem('arnocut-diag',monDiag?'1':'0');}catch(e){}setStatus(monDiag?'Diagnosi del monitor accesa: in alto sul video compaiono le scritte gialle.':'Diagnosi del monitor spenta.');}},'-',{h:'Aspetto'},...[['palco','Palco (blu notte)'],['studio','Studio (grigio caldo)']].map(([k,l])=>({l,chk:()=>window.arnoTema.cur===k,run:()=>window.arnoTema(k,true)})),'-',...(document.documentElement.classList.contains('mac')?[{l:'Impaginazione ampia',chk:()=>document.documentElement.classList.contains('nx'),run:()=>window.arnoAmpia(!document.documentElement.classList.contains('nx'))},'-']:[]),
       ...(window.arnoPag?[{h:'Pagina'},...['Progetto','File','Timeline','Effetti','Mix','Mixer','Titoli','Esporta'].filter(n=>n!=='Mixer'||!document.documentElement.classList.contains('mac')).map(n=>({l:n,chk:()=>window.arnoPag.cur===n,run:()=>window.arnoPag.go(n.toLowerCase())})),'-']:[]),
       ...(PAG?[{l:()=>'Scorrimento: '+live.text+(film?' · pellicola '+(film.off?'spenta':film.pct+'% '+film.how):''),on:()=>false},'-']:[]),
       ...(window.arnoHd?[{l:'Uscita HDMI (solo Master)',run:()=>window.arnoHd(true),on:()=>items.length>0&&!exporting},'-']:[]),
