@@ -1857,7 +1857,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.96.0';
+const VERSION='2.97.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -3305,7 +3305,7 @@ function vfDraw(){VF.raf=requestAnimationFrame(vfDraw);const on=vfOn(),po=VF.pop
     try{mainComp(g,W,H,R);}catch(err){}}
   /* si sceglie una sola sorgente, senza mescolare strati: in play i lettori con la loro opacità di dissolvenza, mentre si trascina il lettore di scorrimento
      solo se è quello mostrato, altrimenti il disegno a piena risoluzione. Sopra: elementi e titoli. */
-  function vid(g,v,W,H,a){const iw=v.videoWidth,ih=v.videoHeight;if(!iw||v.readyState<2||v.seeking)return;const k=(v.style.objectFit==='cover'?Math.max:Math.min)(W/iw,H/ih),cw=iw*k,ch=ih*k;g.globalAlpha=a;g.drawImage(v,(W-cw)/2,(H-ch)/2,cw,ch);g.globalAlpha=1;}
+  function vid(g,v,W,H,a){const iw=v.videoWidth,ih=v.videoHeight;if(!iw||v.readyState<2)return;/* anche mentre si sposta: il lettore tiene la sua ultima immagine; tornare al disegno sotto mostrerebbe un punto di prima (sfarfallio) */const k=(v.style.objectFit==='cover'?Math.max:Math.min)(W/iw,H/ih),cw=iw*k,ch=ih*k;g.globalAlpha=a;g.drawImage(v,(W-cw)/2,(H-ch)/2,cw,ch);g.globalAlpha=1;}
   function mainComp(g,W,H,R){g.globalAlpha=1;g.fillStyle='#000';g.fillRect(0,0,W,H);const cv=$('cv');if(cv&&cv.width&&items.length)g.drawImage(cv,0,0,W,H);
     if(playing&&nat){const [a,b]=nat.pair;for(const v of [a,b]){if(!v)continue;const o=parseFloat(v.style.opacity);if(o>.02)vid(g,v,W,H,Math.min(1,o));}}
     else if(live&&live.visible&&live.el)vid(g,live.el,W,H,1);
