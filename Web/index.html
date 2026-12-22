@@ -1857,7 +1857,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.100.0';
+const VERSION='2.101.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -6226,8 +6226,55 @@ let gapT=0,imgRest=0;
 function rollGap(){const t=performance.now(),g=t-gapT;gapT=t;if(g>200)return;if(g>30)imgRest=Math.min(260,imgRest*1.6+30);else imgRest=Math.max(0,imgRest-4);}
 let jogFine=false;   // rotella jog a passo lento: servono i fotogrammi esatti, non la pellicola
 let restT=0;
+/* ---------- Mac: scorrimento preciso. Mentre si trascina il segno, i fotogrammi vengono decodificati direttamente dal file (WebCodecs, col chip del Mac):
+   il decodificatore va avanti dal fotogramma chiave fino al punto voluto e tiene pronti i fotogrammi vicini, così avanti e indietro si vede ogni fotogramma. ---------- */
+const SCRUB=(function(){if(!PAG||typeof VideoDecoder==='undefined'||typeof createImageBitmap==='undefined')return null;
+  const MAXF=200,BW=960,C=new Map();let want=null,busy=false,S=null,last=null,dir=1,fails=0;
+  const on=()=>document.documentElement.classList.contains('mac')&&!hdOn;
+  async function idx(m){if(m._sv===m.file)return m._sx;m._sv=m.file;m._sx=null;try{const ix=await film.vIndex(m);if(ix&&ix.n){ix.ord=Float64Array.from(ix.pts).sort();ix.gap=ix.n>1?(ix.ord[ix.n-1]-ix.ord[0])/(ix.n-1):.04;m._sx=ix;}}catch(e){}return m._sx;}
+  const snap=(ix,t)=>{const o=ix.ord;let a=0,b=o.length-1;t+=.3*ix.gap;while(a<b){const q=(a+b+1)>>1;if(o[q]<=t)a=q;else b=q-1;}return o[a];};
+  function keyAt(ix,t){let a=ix.key[0]||0;for(const z of ix.key){if(ix.pts[z]<=t+1e-4)a=z;else break;}return a;}
+  function nextKey(ix,a){for(const z of ix.key)if(z>a)return z;return ix.n;}
+  const K=(m,p)=>m.mid+'/'+Math.round(p*1000);
+  function put(k,b){if(C.has(k)){try{C.get(k).close();}catch(e){}C.delete(k);}C.set(k,b);while(C.size>MAXF){const o=C.keys().next().value,x=C.get(o);C.delete(o);try{x.close();}catch(e){}}}
+  function get(k){const b=C.get(k);if(b){C.delete(k);C.set(k,b);}return b;}
+  function close(){if(S){try{S.dec.close();}catch(e){}S=null;}}
+  function open(m,ix,a){close();const sc=Math.min(1,BW/Math.max(ix.w,ix.h)),W=Math.max(2,Math.round(ix.w*sc/2)*2),H=Math.max(2,Math.round(ix.h*sc/2)*2);
+    const s={m,ix,a,e:nextKey(ix,a),i:a,out:-1,lo:0,pend:new Set(),err:null,wake:null,buf:null,b0:0,b1:0,done:false};
+    s.dec=new VideoDecoder({output:f=>{const p=f.timestamp/1e6;s.out=Math.max(s.out,p);if(p>=s.lo-1e-4){const k=K(m,p),pr=createImageBitmap(f,{resizeWidth:W,resizeHeight:H,resizeQuality:'medium'}).then(b=>{if(S===s||C.size<MAXF)put(k,b);else b.close();}).catch(()=>{}).finally(()=>{f.close();s.pend.delete(pr);});s.pend.add(pr);}else f.close();if(s.wake)s.wake();},error:x=>{s.err=x;if(s.wake)s.wake();}});
+    s.dec.configure({codec:ix.codec,description:ix.desc,codedWidth:ix.w,codedHeight:ix.h});S=s;return s;}
+  async function rd(s,i){const p=s.ix.pos[i],z=s.ix.size[i];if(!s.buf||p<s.b0||p+z>s.b1){s.b0=p;s.b1=Math.min(s.m.file.size,p+Math.max(z,4e6));s.buf=new Uint8Array(await s.m.file.slice(s.b0,s.b1).arrayBuffer());}return s.buf.subarray(p-s.b0,p-s.b0+z);}
+  const nap=(s,ms)=>new Promise(r=>{const t=setTimeout(r,ms);s.wake=()=>{clearTimeout(t);r();};});
+  // decodifica finché il fotogramma tp è uscito; lo:  da dove tenere i fotogrammi
+  async function upTo(s,tp,lo){s.lo=Math.min(s.lo||lo,lo);const t0=performance.now();
+    while(s.out<tp-1e-4&&!s.done){if(s.err)throw s.err;if(S!==s)return;
+      if(s.i<s.e&&s.dec.decodeQueueSize<6){const d=await rd(s,s.i);if(S!==s)return;s.dec.decode(new EncodedVideoChunk({type:s.i===s.a?'key':'delta',timestamp:Math.round(s.ix.pts[s.i]*1e6),data:d}));s.i++;continue;}
+      if(s.i>=s.e){await s.dec.flush();s.done=true;break;}
+      await nap(s,15);if(performance.now()-t0>6000)throw new Error('decodificatore fermo');}
+    await Promise.all([...s.pend]);}
+  async function frame(m,t,quiet){const ix=await idx(m);if(!ix)return null;const tp=snap(ix,t),k=K(m,tp);let b=get(k);
+    if(!quiet&&last&&last.m===m&&Math.abs(tp-last.t)>1e-4)dir=tp>last.t?1:-1;if(!quiet)last={m,t:tp};
+    if(b)return {b,rot:ix.rot||0,t:tp};
+    const a=keyAt(ix,tp);let s=S;if(!s||s.m!==m||s.a!==a||s.out>tp+1e-4||s.done&&s.out<tp)s=open(m,ix,a);s.lo=Math.max(0,tp-(quiet?.2:1.2));
+    await upTo(s,tp,s.lo);b=get(k);if(!b){let bd=1e9;C.forEach((v,q)=>{if(!q.startsWith(m.mid+'/'))return;const d=Math.abs(+q.split('/')[1]/1000-tp);if(d<bd){bd=d;b=v;}});if(bd>2*ix.gap)b=null;}
+    return b?{b,rot:ix.rot||0,t:tp}:null;}
+  async function run(){busy=true;try{while(want){const w=want;want=null;let r=null;try{r=await frame(w.c.media,w.st);fails=0;}catch(e){fails++;close();console.log('ARNOCUT scorrimento preciso: non riesce',w.c.media.name,e&&e.message||e);if(fails>2)w.c.media._sno=true;}
+        w.cb(r&&r.b?r:null);}
+      // a riposo, col dito giù: prepara i fotogrammi poco più in là nella direzione in cui si va
+      if(headDrag&&last&&!want){const ix=last.m._sx;if(ix)for(let q=1;q<=12&&!want&&headDrag;q++){try{await frame(last.m,last.t+dir*q*ix.gap*2,true);}catch(e){break;}}}}
+    finally{busy=false;if(want)run();}}
+  return {ok(c){return on()&&c&&c.type==='vid'&&c.media&&c.media.file&&!c.media._sno;},
+    req(c,st,cb){want={c,st,cb};if(!busy)run();},
+    clear(){close();C.forEach(b=>{try{b.close();}catch(e){}});C.clear();},get size(){return C.size;}};})();
+let scrKey=0;
+function scrubDraw(it,r,t,tok){if(!r||!headDrag||tok!==scrKey)return false;const cv=$('cv'),{w,h}=pvSize();if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;fitCv();}
+  const x=cv.getContext('2d');x.globalAlpha=1;x.fillStyle='#000';x.fillRect(0,0,w,h);let src=r.b,sw=src.width,sh=src.height;
+  if(r.rot%360){const q=scrubDraw.c||(scrubDraw.c=document.createElement('canvas')),s=r.rot%180!==0;q.width=s?sh:sw;q.height=s?sw:sh;const y=q.getContext('2d');y.save();y.translate(q.width/2,q.height/2);y.rotate(r.rot*Math.PI/180);y.drawImage(src,-sw/2,-sh/2);y.restore();src=q;sw=q.width;sh=q.height;}
+  if(film)film.stop();drawFit(x,src,sw,sh,w,h,$('fit').value,it);rollTok++;cvVer++;vT=t;cvWho='decodifica '+t.toFixed(2);if(live&&live.visible)live.hide();mirrorNow();return true;}
 function showFrame(t){if(window.arnoFx&&window.arnoFx.on&&!exporting)t=Math.max(window.arnoFx.a,Math.min(window.arnoFx.b-1/FPS,t));if(!headDrag&&!playing&&!exporting)t=Math.floor(t*FPS+.02)/FPS;setT(t);cutAutoOpen();clearTimeout(restT);
   if(headDrag&&PAG){seekWant=null;const tt=window.arnoPag.cur==='Titoli';if(cutWin.open&&!tt)return;   // in Tagli il filmato è coperto: si aggiorna all'arrivo
+    if(SCRUB&&!tt){const L=locate(playT),it=items[L.i],nI=items[L.i+1],xf=nI?xfOf(L.i+1):0,inX=xf>0&&L.off>=it.dur-xf;
+      if(it&&!inX&&!inBlack(playT)&&SCRUB.ok(it)){const tk=++scrKey,tl=playT;if(film)film.draw(playT);SCRUB.req(it,srcT(it,Math.min(L.off,Math.max(0,it.dur-.03))),r=>{if(!scrubDraw(it,r,tl,tk)&&tk===scrKey&&headDrag&&!r)live.move(playT);});return;}}
     if(film&&film.draw(playT))restT=setTimeout(()=>{if(headDrag&&!playing)live.move(playT,true);},130);   /* fermo col dito giù: il lettore di scorrimento va nel punto preciso (si mostra solo quando c'è davvero) */
     else if(tt)exactFrame();   // pagina Titoli: si vede la copia disegnata, non il lettore
     else{live.move(playT);restT=setTimeout(()=>{if(headDrag&&!playing)live.move(playT,true);},110);}
