@@ -6284,8 +6284,10 @@ function scrubDraw(it,r,t,tok){if(!r||!headDrag||tok!==scrKey)return false;const
   if(film)film.stop();drawFit(x,src,sw,sh,w,h,$('fit').value,it);rollTok++;cvVer++;vT=t;cvWho='decodifica '+t.toFixed(2);if(live&&live.visible)live.hide();mirrorNow();return true;}
 function showFrame(t){if(window.arnoFx&&window.arnoFx.on&&!exporting)t=Math.max(window.arnoFx.a,Math.min(window.arnoFx.b-1/FPS,t));if(!headDrag&&!playing&&!exporting)t=Math.floor(t*FPS+.02)/FPS;setT(t);cutAutoOpen();clearTimeout(restT);
   if(headDrag&&PAG){seekWant=null;const tt=window.arnoPag.cur==='Titoli';if(cutWin.open&&!tt)return;   // in Tagli il filmato è coperto: si aggiorna all'arrivo
-    if(SCRUB&&!tt){const L=locate(playT),it=items[L.i],nI=items[L.i+1],xf=nI?xfOf(L.i+1):0,inX=xf>0&&L.off>=it.dur-xf;
-      if(it&&!inX&&!inBlack(playT)&&SCRUB.ok(it)){const tk=++scrKey,tl=playT;if(film)film.draw(playT);SCRUB.req(it,srcT(it,Math.min(L.off,Math.max(0,it.dur-.03))),r=>{if(!scrubDraw(it,r,tl,tk)&&tk===scrKey&&headDrag&&!r)live.move(playT);});return;}}
+    if(items.length&&!tt){const L=locate(playT),it=items[L.i],nI=items[L.i+1],xf=nI?xfOf(L.i+1):0,inX=xf>0&&L.off>=it.dur-xf;
+      /* dentro una transizione il lettore mostra una clip sola, senza la transizione: si alternerebbe con la pellicola (fotogrammi che sfuggono). Qui si usa solo il disegno */
+      if(it&&inX){if(live&&live.visible)live.hide();if(!(film&&film.draw(playT)))exactFrame();restT=setTimeout(()=>{if(headDrag&&!playing)exactFrame();},130);return;}
+      if(SCRUB&&it&&!inX&&!inBlack(playT)&&SCRUB.ok(it)){const tk=++scrKey,tl=playT;if(film)film.draw(playT);SCRUB.req(it,srcT(it,Math.min(L.off,Math.max(0,it.dur-.03))),r=>{if(!scrubDraw(it,r,tl,tk)&&tk===scrKey&&headDrag&&!r)live.move(playT);});return;}}
     if(film&&film.draw(playT))restT=setTimeout(()=>{if(headDrag&&!playing)live.move(playT,true);},130);   /* fermo col dito giù: il lettore di scorrimento va nel punto preciso (si mostra solo quando c'è davvero) */
     else if(tt)exactFrame();   // pagina Titoli: si vede la copia disegnata, non il lettore
     else{live.move(playT);restT=setTimeout(()=>{if(headDrag&&!playing)live.move(playT,true);},110);}
