@@ -3296,7 +3296,7 @@ function vfDraw(){VF.raf=requestAnimationFrame(vfDraw);const on=vfOn(),po=VF.pop
   const t=$('vfClock');if(t){const v=fmtTC(playT);if(t.textContent!==v)t.textContent=v;}const b=VF.el&&VF.el.querySelector('[data-v=play]');if(b&&b.classList.contains('blink')!==playing)b.classList.toggle('blink',playing);}
 /* Mac: il monitor principale si disegna con lo stesso sistema della finestra staccata (vfComp): in play i lettori video, da fermo il disegno a piena risoluzione,
    sopra gli elementi e i titoli. Così i due monitor sono sempre uguali, anche nella luminosità. */
-(function(){let c=null,g=null,lt=0;const on=()=>PAG&&document.documentElement.classList.contains('mac')&&!hdOn;
+(function(){let c=null,g=null,lt=0;const on=()=>PAG&&document.documentElement.classList.contains('mac')&&!hdOn&&!cutWin.open;   /* in Tagli si vedono i due riquadri: il monitor disegnato non li deve coprire */
   function tick(t){requestAnimationFrame(tick);if(!on()||document.hidden){if(c&&!c.hidden)c.hidden=true;return;}if(!playing&&!headDrag&&t-lt<33)return;lt=t;
     const mb=$('mirrorBox'),e=$('cv2');if(!mb||!e)return;const R=e.getBoundingClientRect();if(R.width<8||R.height<8){if(c)c.hidden=true;return;}
     if(!c){c=document.createElement('canvas');c.id='cvM';c.setAttribute('aria-hidden','true');mb.appendChild(c);g=c.getContext('2d');}
