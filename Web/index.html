@@ -1865,7 +1865,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.146.0';
+const VERSION='2.147.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -3511,9 +3511,9 @@ function fnDraw(g,w,h,f){const R=(c,x,y,X,Y)=>{g.fillStyle=c;g.fillRect(Math.rou
   if(f.k==='b3'){row(Array.from({length:11},(_,i)=>{const v=Math.round(i*25.5);return 'rgb('+v+','+v+','+v+')';}),0,1);return;}
   const c=f.k==='v'?g.createLinearGradient(0,0,0,h):f.k==='o'?g.createLinearGradient(0,0,w,0):f.k==='d'?g.createLinearGradient(0,0,w,h):g.createRadialGradient(w/2,h/2,0,w/2,h/2,Math.hypot(w,h)/2);c.addColorStop(0,f.a);c.addColorStop(1,f.b);g.fillStyle=c;g.fillRect(0,0,w,h);}
 const fnPic=(f,w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fnDraw(c.getContext('2d'),w,h,f);return c;};
-// nero per riempire il posto lasciato dalle clip portate sopra; i neri vicini diventano uno, quelli in fondo si tolgono
+// nero per riempire il posto lasciato dalle clip portate sopra; i neri vicini diventano uno. Resta anche in fondo: così jog, shuttle e i comandi di navigazione hanno sempre la Master track sotto
 async function neroMedia(){const [m,nw]=await fnMedia({n:'nero',k:'t',a:'#000000'});if(nw){media.push(m);copyQ.push(m);runCopies();}return m;}
-function neroTidy(){for(let i=items.length-1;i>=0&&items[i]._fill;i--)items.pop();for(let i=items.length-1;i>0;i--){const a=items[i-1],b=items[i];if(a._fill&&b._fill&&!(b.xf>0)){a.dur=Math.round((a.dur+b.dur)*FPS)/FPS;items.splice(i,1);}}items.forEach(c=>{delete c._fill;});}
+function neroTidy(){for(let i=items.length-1;i>0;i--){const a=items[i-1],b=items[i];if(a._fill&&b._fill&&!(b.xf>0)){a.dur=Math.round((a.dur+b.dur)*FPS)/FPS;items.splice(i,1);}}items.forEach(c=>{delete c._fill;});}
 async function fnMedia(f){const o=items.length?outSize():{w:1920,h:1080},k=1920/Math.max(o.w,o.h),w=Math.round(o.w*k/2)*2,h=Math.round(o.h*k/2)*2,name='Fondo '+f.n+'.png',old=media.find(m=>m.type==='img'&&m.name===name&&m.w===w&&m.h===h);if(old)return [old,false];
   const b=await new Promise((ok,no)=>fnPic(f,w,h).toBlob(b=>b?ok(b):no(new Error('disegno non riuscito')),'image/png')),file=new File([b],name,{type:'image/png'}),it={mid:++uid,type:'img',file,url:URL.createObjectURL(file),name,dur:0,w:0,h:0,thumb:'',size:file.size,fkey:'f'+Date.now()+'-'+Math.random().toString(36).slice(2,8)};await loadImage(it);return [it,true];}
 // tk null = traccia del montaggio, altrimenti traccia sopra. tl: dalla Timeline si mette vicino al segno rosso, dalla pagina File in coda
