@@ -1867,7 +1867,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.154.0';
+const VERSION='2.155.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -5523,7 +5523,7 @@ function makeVFader(el,get,set,opt){opt=opt||{};el.innerHTML='<div class="ticks"
 const MXN={c:'mixer: audio clip',m:'mixer: audio 1',n:'mixer: audio 2',M:'mixer: master'};
 const mxEnv=()=>MAC4&&document.documentElement.classList.contains('mixm')&&!!window.arnoMixDrive;
 const mxEG=k=>{const D=window.arnoMixDrive,v=D&&D.act()?D.val():null;return k==='c'?mixGC(v):mixGM(v);};
-const mxEV=(k,p)=>{p=Math.max(0,Math.min(1,p));const v=k==='c'?Math.acos(p)*4/Math.PI-1:Math.asin(p)*4/Math.PI-1;return Math.max(-1,Math.min(1,v));};
+const mxEV=(k,p)=>{p=Math.max(0,Math.min(1,p));const v=k==='c'?1-2*p:2*p-1;return Math.max(-1,Math.min(1,v));};
 ['c','m','n','M'].forEach(k=>{const nm=MXN[k];
   makeVFader($('mxf'+k),()=>mxEnv()&&k!=='M'?mxEG(k):dbToPos(gToDb(mix[k])),p=>{if(mxEnv()&&k!=='M'){window.arnoMixDrive.move(mxEV(k,Math.abs(p-1)<.02?1:p<.02?0:p));return;}let d=posToDb(p);d=Math.abs(d)<0.7?0:Math.round(d*10)/10;mix[k]=dbToG(d);applyMix();scheduleSave();},{start:()=>{if(mxEnv()&&k!=='M')window.arnoMixDrive.down();else pushUndo(nm,'mix'+k);},end:()=>{if(mxEnv()&&k!=='M')window.arnoMixDrive.up();}});   // vicino allo zero si aggancia a 0 dB
   const at=d=>'calc(6px + (100% - 12px) * '+(1-dbToPos(d)).toFixed(4)+')';
@@ -5612,7 +5612,7 @@ function mixLevel(k){const M=mix.Mm?0:(mix.M!=null?mix.M:1);return (mix[k+'m']?0
 let mixA=[],mixS='';let auC=null,auM=null;
 function mixAt(t,A){A=A||mixA;const n=A.length;if(!n)return 0;if(t<=A[0].t)return A[0].v;if(t>=A[n-1].t)return A[n-1].v;let a=0,b=n-1;while(b-a>1){const m=(a+b)>>1;if(A[m].t<=t)a=m;else b=m;}const p=A[a],q=A[b];return q.t-p.t<1e-6?q.v:p.v+(q.v-p.v)*(t-p.t)/(q.t-p.t);}
 /* quanto suonano ripresa e musica: 0 dB agli estremi (dove l'altra tace), −3 dB tutte e due al centro, così il volume totale resta uguale. null = nessun mix: tutte e due a 0 dB */
-const mixGC=v=>v==null||v<=-1?1:v>=1?0:Math.cos((v+1)*Math.PI/4),mixGM=v=>v==null||v>=1?1:v<=-1?0:Math.sin((v+1)*Math.PI/4);
+const mixGC=v=>v==null||v<=-1?1:v>=1?0:(1-v)/2,mixGM=v=>v==null||v>=1?1:v<=-1?0:(1+v)/2;   // lineare: quanto sale una, tanto scende l'altra
 const mixSig=()=>items.map((c,i)=>c.media.mid+'/'+startOf(i).toFixed(2)+'/'+c.dur.toFixed(2)).join();
 let mixLive=null;   // pagina Mix: il cursore tenuto col dito
 let mixG=[-1,-1];function mixApply(t){if(!auC||!actx)return;const v=mixLive&&!exporting?mixLive(t):mixA.length?mixAt(t):null;[[auC,mixGC(v)],[auM,mixGM(v)]].forEach(([n,g],i)=>{if(Math.abs(g-mixG[i])<1e-4)return;mixG[i]=g;try{n.gain.setTargetAtTime(g,actx.currentTime,.012);}catch(e){}});}
@@ -6923,7 +6923,7 @@ function wheelDraw(c,raw,pos,col,flash){const x=c.getContext('2d');const d=Math.
   const row=mk('div','mxRow','<div id="mxLb"><span></span><em></em><span></span></div><div id="mxS" role="slider" aria-label="Mix fra audio di ripresa e musica" aria-valuemin="-100" aria-valuemax="100"><u></u><i>0 dB</i><s></s><i>0 dB</i><b></b></div>');und.prepend(row);
   const bd=mk('div','mxBadge','Inviluppo mix: pronto');$('mirrorBox').appendChild(bd);
   const S=$('mxS'),cap=S.querySelector('b'),[lA,hint,lB]=$('mxLb').children;let rec=false,f=null,val=0,take=null,seen=-9,stay=null,pd=null,eat=0,two=null;
-  let grp=new Set(),mq=null,gd=null;   // punti scelti col rettangolo; mq: rettangolo in corso; gd: gruppo che si sposta
+  let grp=new Set(),mq=null,gd=null,lastPt=null;   // punti scelti col rettangolo; mq: rettangolo in corso; gd: gruppo che si sposta
   const picked=()=>{if(grp.size){const a=mixA.filter(p=>grp.has(p));if(a.length!==grp.size)grp=new Set(a.length===grp.size?a:[]);}return grp.size;};   // dopo ↶, ↷ o Azzera la scelta decade
   const fr=t=>Math.round(t*FPS),q=t=>fr(t)/FPS;
   const sel=()=>mixA.findIndex(p=>Math.abs(p.t-playT)<.6*F1);   // il punto che sta sotto il segno rosso
@@ -7024,13 +7024,13 @@ function wheelDraw(c,raw,pos,col,flash){const x=c.getContext('2d');const d=Math.
     const k=trK(),dx=(e.clientX-tp.x)/k+tr.scrollLeft-tp.sx,dy=(e.clientY-tp.y)/k;if(!tp.mv){if(Math.hypot(dx,dy)<4)return;tp.mv=true;pushUndo('punto del mix spostato');mixA=mixA.slice();}
     const {Y,V}=tgeo(),z=(d,m)=>Math.abs(d)<m?0:d-Math.sign(d)*m,ax=z(dx,5),ay=z(dy,4),i=tp.i,lo=i?mixA[i-1].t+F1:0,hi=i<mixA.length-1?mixA[i+1].t-F1:totalDur(),t=ax?Math.max(lo,Math.min(hi,q(xToTe(Math.max(0,tToXe(tp.t)+ax))))):tp.t;let v=ay?Math.max(-1,Math.min(1,V(Y(tp.v)+ay))):tp.v;if(Math.abs(v)<.05)v=0;else if(Math.abs(v)>.95)v=Math.sign(v);
     mixA[i]={t,v};mixApply(playT);paint();const w=$('trimTip');w.hidden=false;w.textContent=fmtT(t)+' · Audio clip '+Math.round(mixGC(v)*100)+'% · Audio 1·2 '+Math.round(mixGM(v)*100)+'%';placeTip(w,e.clientX);});
-  ['pointerup','pointercancel'].forEach(n=>tr.addEventListener(n,e=>{if(!tp||e.pointerId!==tp.id)return;const m=tp;tp=null;$('trimTip').hidden=true;if(m.mv)done();else if(n==='pointerup'&&!m.had&&mixA[m.i])grp=new Set([mixA[m.i]]);paint();ui();}));
+  ['pointerup','pointercancel'].forEach(n=>tr.addEventListener(n,e=>{if(!tp||e.pointerId!==tp.id)return;const m=tp;tp=null;$('trimTip').hidden=true;if(m.mv)done();else if(n==='pointerup'&&mixA[m.i]){const P=mixA[m.i],tn=performance.now();if(lastPt&&lastPt.p===P&&tn-lastPt.t<350){lastPt=null;pushUndo('punto del mix tolto');mixA=mixA.filter(x=>x!==P);grp.clear();done();mixApply(playT);paint();ui();return;}lastPt={p:P,t:tn};if(!m.had)grp=new Set([P]);}paint();ui();}));
   tr.addEventListener('touchstart',e=>{if((tp||(pd||gd)&&on())&&e.cancelable)e.preventDefault();},{capture:true,passive:false});
   tr.addEventListener('pointermove',e=>{if(!pd||e.pointerId!==pd.id)return;eat=performance.now();const [x,y]=pos(e),dx=x-pd.x+tr.scrollLeft-pd.sx,dy=y-pd.y;if(!pd.mv){if(Math.hypot(dx,dy)<5)return;pd.mv=true;pushUndo('punto del mix spostato');mixA=mixA.slice();if(!pd.live)headDrag=true;}
     const {Y,V}=geo(),z=(d,m)=>Math.abs(d)<m?0:d-Math.sign(d)*m,ax=z(dx,8),ay=z(dy,6),lo=pd.i?mixA[pd.i-1].t+F1:0,hi=pd.i<mixA.length-1?mixA[pd.i+1].t-F1:totalDur();   // una piccola resistenza: se si va dritti in su non cambia il tempo, e viceversa
     const t=ax?Math.max(lo,Math.min(hi,q(xToTe(tToXe(pd.t)+ax)))):pd.t;let v=ay?Math.max(-1,Math.min(1,V(Y(pd.v)+ay))):pd.v;if(Math.abs(v)<.04)v=0;else if(Math.abs(v)>.96)v=Math.sign(v);
     mixA[pd.i]={t,v};if(pd.live)mixApply(playT);else{val=v;show();if(Math.abs(t-playT)>1e-6)showFrame(t);}paint();ui();});
-  ['pointerup','pointercancel'].forEach(n=>tr.addEventListener(n,e=>{if(!pd||e.pointerId!==pd.id)return;const m=pd;pd=null;eat=performance.now();if(!m.live)headDrag=false;if(m.mv)done();if(!m.live)showFrame(mixA[m.i]?mixA[m.i].t:playT);paint();ui();noClick=performance.now();}));
+  ['pointerup','pointercancel'].forEach(n=>tr.addEventListener(n,e=>{if(!pd||e.pointerId!==pd.id)return;const m=pd;pd=null;eat=performance.now();if(!m.live)headDrag=false;if(m.mv)done();else if(n==='pointerup'&&mixA[m.i]){const P=mixA[m.i],tn=performance.now();if(lastPt&&lastPt.p===P&&tn-lastPt.t<350){lastPt=null;pushUndo('punto del mix tolto');mixA=mixA.filter(x=>x!==P);grp.clear();done();mixApply(playT);val=mixAt(playT);show();paint();ui();noClick=tn;return;}lastPt={p:P,t:tn};grp=new Set([P]);}if(!m.live)showFrame(mixA[m.i]?mixA[m.i].t:playT);paint();ui();noClick=performance.now();}));
   /* rettangolo di selezione: si tira col dito partendo da una zona vuota delle onde, verso destra o verso sinistra; ai bordi la timeline scorre */
   function mqPick(){const {Y}=geo(),b=mq.box();grp=new Set(mixA.filter(p=>{const x=tToXe(p.t),y=Y(p.v);return x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3];}));paint();ui();}
   function mqAt(){const [x,y]=pos({clientX:mq.cx,clientY:mq.cy});mq.b=[Math.min(Math.max(0,x+tr.scrollLeft),Math.max(tToXe(totalDur())+20,mq.a[0])),y];mqPick();}
@@ -7044,13 +7044,13 @@ function wheelDraw(c,raw,pos,col,flash){const x=c.getContext('2d');const d=Math.
     mixApply(playT);val=mixAt(playT);show();paint();ui();});
   ['pointerup','pointercancel'].forEach(n=>tr.addEventListener(n,e=>{
     if(mq&&e.pointerId===mq.id){const m=mq;mq=null;cancelAnimationFrame(m.raf);eat=performance.now();if(m.on)noClick=eat;else if(m.had){grp.clear();noClick=eat;}paint();ui();return;}   // un tocco fuori dal gruppo lo lascia andare
-    if(!gd||e.pointerId!==gd.id)return;const m=gd;gd=null;eat=noClick=performance.now();if(m.mv)done();else if(n==='pointerup'&&m.i>=0){grp.clear();if(!playing)showFrame(mixA[m.i].t);}paint();ui();}));
+    if(!gd||e.pointerId!==gd.id)return;const m=gd;gd=null;eat=noClick=performance.now();if(m.mv)done();else if(n==='pointerup'&&m.i>=0){const P=mixA[m.i],tn=performance.now();if(lastPt&&lastPt.p===P&&tn-lastPt.t<350){lastPt=null;pushUndo('punto del mix tolto');mixA=mixA.filter(x=>x!==P);grp.clear();done();mixApply(playT);val=mixAt(playT);show();}else{lastPt={p:P,t:tn};grp.clear();if(!playing)showFrame(P.t);}}paint();ui();}));
   // un tocco sulle tracce porta lì il segno rosso
   let noClick=-9e9;tr.addEventListener('click',e=>{if(!on()||exporting||!items.length||performance.now()-noClick<400||e.target.closest('.roll,#kzone,#ruler,#mxKill'))return;unlockPv();jumpTo(Math.max(0,xToT(Math.max(0,(e.clientX-tr.getBoundingClientRect().left)/trK()+tr.scrollLeft))));});
   window.addEventListener('arnomix',()=>{two=music.some(m=>m.tr);if(window.arnoAlt)window.arnoAlt();
     if(on()){if(cutWin.open)document.querySelector('#viewSel [data-vw=master]').click();if(selOvl!=null||selId!=null||selMusic!=null){selOvl=selId=selMusic=null;render();}stay=null;val=mixAt(playT);requestAnimationFrame(()=>{show();paint();});}else{if(f)drop();rec=false;pd=mq=gd=null;grp.clear();paintSoon();}ui();});
   setInterval(()=>{if(on()&&!document.hidden){ui();if(!playing){if(!f)tick();if(!pd)paint();}}},250);
-  if(window.ResizeObserver)new ResizeObserver(show).observe(S);window.arnoMix={tick,paint,tlDel(){if(!tlOn()||!picked())return false;const b=$('mxDel');ui();if(!b.disabled)b.click();return true;},del(){const b=$('mxDel');if(!b.disabled)b.click();},get rec(){return rec;},get two(){return !!two;}};setTimeout(ui,0);
+  if(window.ResizeObserver)new ResizeObserver(show).observe(S);window.arnoMix={tick,paint,tlDel(){if(!(tlOn()||on())||!picked())return false;const b=$('mxDel');ui();if(!b.disabled)b.click();return true;},del(){const b=$('mxDel');if(!b.disabled)b.click();},get rec(){return rec;},get two(){return !!two;}};setTimeout(ui,0);
 })();
 
 /* ---------- filtri video nella Timeline (Mac): sempre in vista fra i comandi e il mixer, lavorano sulla clip scelta ---------- */
