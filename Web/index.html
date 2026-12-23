@@ -1140,7 +1140,8 @@ html.nx.mac.pag #fxBgW button{font-size:14px}html.nx.mac.pag #fxBgB,html.nx.mac.
 html.nx.mac.pag #pgP>.rack{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr auto;gap:14px 24px;padding:22px!important}
 html.nx.mac.pag #pgP>.rack>*{grid-column:1;margin:0!important}html.nx.mac.pag #pgP>.rack>.lbl{display:none}html.nx.mac.pag #pgP>.rack>#recent{grid-column:2;grid-row:1/7}
 html.nx.mac.pag #pgP .projhead{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left}html.nx.mac.pag #projName{font-size:26px;text-align:left;white-space:normal}html.nx.mac.pag #saved{font-size:14px;margin:0}
-html.nx.mac.pag #pgP .row.c{display:flex;flex-direction:column;align-items:stretch;gap:10px;width:auto;left:0}html.nx.mac.pag #pgP .row.c .btn{width:100%;height:54px;min-height:54px;font-size:18px;left:0;margin:0}html.nx.mac.pag #pgP #recentBtn{display:none}html.nx.mac.pag #newProj{background:linear-gradient(180deg,#ffc44d,#e89a00)!important;color:#1b1305!important;border-color:#ffcf6b!important;text-shadow:none!important}
+html.nx.mac.pag #pgP .row.c{display:flex;flex-direction:column;align-items:stretch;gap:10px;width:auto;left:0}html.nx.mac.pag #pgP .row.c .btn{width:100%;height:54px;min-height:54px;font-size:18px;left:0;margin:0}html.nx.mac.pag #pgP #recentBtn{display:none}#arch{border-top:1px solid var(--thl,#3a3e47);padding-top:10px;font:400 12px/1.4 system-ui,-apple-system,sans-serif;color:var(--ttx,#e8eaee)}#arch .ah{font-weight:700;font-size:12.5px;margin-bottom:4px}#arch .at{margin:0 0 6px;color:var(--tdm,#a9afb8);font-size:11.5px}#arch .as{margin-bottom:8px;font-size:11.5px}#arch .as b{color:#ffb21e;font-weight:600}#arch .btn{width:100%;height:30px!important;min-height:30px!important;font-size:13px!important;border-radius:8px}html:not(.mac) #arch{display:none}
+#npDlg{position:fixed;inset:0;z-index:9500;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55)}#npDlg[hidden]{display:none}#npDlg .bx{width:360px;padding:18px;border-radius:12px;background:#1b1d22;border:1px solid #3a3e46;box-shadow:0 14px 40px rgba(0,0,0,.6);font:400 13px system-ui,-apple-system,sans-serif;color:#e8eaee}#npDlg h3{margin:0 0 10px;font-size:15px}#npDlg p{margin:0 0 10px;color:#a9afb8;font-size:12px;line-height:1.4}#npDlg input{width:100%;box-sizing:border-box;height:34px;border-radius:7px;border:1px solid #4a4f58;background:#0f1013;color:#fff;padding:0 10px;font:14px system-ui,sans-serif}#npDlg .b{display:flex;gap:8px;margin-top:14px}#npDlg .b button{flex:1;height:32px;border-radius:7px;border:1px solid #3a3e46;background:#262930;color:#e8eaee;font:600 13px system-ui,sans-serif;cursor:pointer}#npDlg .b [data-k=ok]{background:#ffb21e;color:#1b1305;border-color:#ffb21e}html.nx.mac.pag #newProj{background:linear-gradient(180deg,#ffc44d,#e89a00)!important;color:#1b1305!important;border-color:#ffcf6b!important;text-shadow:none!important}
 html.nx.mac.pag #pgP .tbRow{flex-direction:column;align-items:stretch;gap:8px;padding-top:14px;border-top:1px solid #3a3e47}html.nx.mac.pag #pgP .tbRow .lbl{font-size:13px}html.nx.mac.pag #pgP .tbRow select{height:48px!important;font-size:16px;flex:none;padding-left:14px}
 html.nx.mac.pag #pgP .anRow{flex-direction:column;align-items:stretch;gap:8px}html.nx.mac.pag #anBtn{height:48px;min-height:48px;font-size:16px}html.nx.mac.pag #anHint{font-size:15px;line-height:20px;flex:none}
 html.nx.mac.pag #recent:not([hidden]){display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;align-content:start;padding:16px}html.nx.mac.pag #recent>.note{grid-column:1/-1}
@@ -1666,6 +1667,7 @@ var splashDone=Promise.resolve();
       <button class="btn sm" id="recentBtn">☰ Progetti recenti</button>
       <button class="btn sm" id="impProj" title="Apri un progetto esportato (file .arnocut)">⇪ Apri da file</button><input type="file" id="impFile" accept=".arnocut" hidden><input type="file" id="impMiss" multiple accept="video/*,image/*,audio/*,.mp4,.mov,.m4v,.m4a,.mp3,.wav,.aac,.jpg,.jpeg,.png,.heic" hidden>
     </div>
+    <div id="arch"><div class="ah">Archivio dei progetti</div><p class="at">Ogni progetto si salva da solo, con i suoi file, nell’archivio di ARNOCUT su questo computer. Lo ritrovi sempre qui, nell’elenco a destra.</p><div class="as"></div><button class="btn sm" id="archClean" title="Toglie dall’archivio i file che nessun progetto usa più">🧹 Pulisci l’archivio</button></div>
     <div id="recent" hidden></div>
     <p class="note help" style="text-align:center">Il progetto si salva da solo a ogni modifica, anche quando esci dall'app.</p>
   </section>
@@ -1861,7 +1863,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.140.0';
+const VERSION='2.141.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -8161,7 +8163,7 @@ window.arnoMenu=cmd=>{const click=id=>{const b=$(id);if(b&&!b.disabled)b.click()
   switch(cmd){
     case 'open':click('addBtn');break;
     case 'new':click('newProj');break;
-    case 'recent':click('recentBtn');break;
+    case 'recent':{const r=$('recent');if(r&&r.hidden)click('recentBtn');else listRecent();break;}
     case 'export':click('expBtn');break;
     case 'undo':undo();break;
     case 'redo':redo();break;
@@ -8395,7 +8397,7 @@ async function saveNow(){clearTimeout(saveTimer);saveTimer=null;if(!db||restorin
     ovl:ovl.map(o=>{const q={mid:o.media.mid};OVK.forEach(k=>q[k]=o[k]);return q;}),music:music.map(mc=>({mid:mc.media.mid,off:mc.off?1:0,tr:mc.tr||0,start:mc.start,tin:mc.tin,dur:mc.dur,vol:mc.vol,fin:mc.fin||0,fout:mc.fout||0})),titles:titles.map(x=>Object.assign({},x)),mix:Object.assign({},mix),mixA:mixA.map(p=>[+p.t.toFixed(3),+p.v.toFixed(3)]),mixS,layout:(window.arnoLayout?window.arnoLayout.get():projLayout)};
   try{await dbPut('projects',rec);const d=new Date();$('saved').textContent='salvato alle '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
     localStorage.setItem('arnovideo-last',curProj.id);}catch(e){$('saved').textContent='non salvato';}
-  if(!$('recent').hidden)listRecent();
+  if(!$('recent').hidden)listRecent();archInfo();
 }
 async function gcFiles(now){   // elimina i file che nessun progetto usa più
   try{const ps=await dbAll('projects'),used=new Set();ps.forEach(p=>(p.media||p.items||[]).forEach(i=>i.fkey&&used.add(i.fkey)));
@@ -8410,7 +8412,7 @@ function projStats(p){const ms=p.media||p.items||[],byId={};ms.forEach(m=>byId[m
   const cl=p.clips?p.clips.map(c=>({dur:c.dur,m:byId[c.mid]})).filter(c=>c.m):(p.items||[]).map(i=>({dur:i.dur,m:i}));
   return {n:cl.length,files:ms.length,tot:cl.reduce((a,c)=>a+(c.dur||0),0),mb:ms.reduce((a,m)=>a+(m.size||0),0)/1048576,thumb:((cl[0]&&cl[0].m)||ms.find(m=>m.thumb)||{}).thumb};}
 async function openProject(id){
-  await stopPlay();if(busy)return;await saveNow();
+  await stopPlay();if(busy)return;await saveNow();const prevN=curProj&&curProj.id!==id?curProj.name:null;
   const rec=await dbGet('projects',id);if(!rec)return;
   restoring=true;clearItems();let missing=0;setStatus('Apro «'+rec.name+'»…');
   // progetti nuovi: elenco dei file + timeline; progetti vecchi: ogni elemento era file e posto nella timeline insieme
@@ -8436,7 +8438,7 @@ async function openProject(id){
     for(const it of old){if(it.type==='vid'){it.thumb='';it.strip=null;it.thumbV=2;}else if(it.el){it.thumb=thumbOf(it.el,it.w,it.h);it.thumbV=2;}n++;}queueStrips();
     if(n&&!busy){render();}})();
   queueStrips();
-  setStatus(missing?missing+' elementi non sono stati trovati nell\'archivio.':'Progetto «'+rec.name+'» aperto.',!!missing);
+  setStatus(missing?missing+' elementi non sono stati trovati nell\'archivio.':'Progetto «'+rec.name+'» aperto.',!!missing);if(!missing&&prevN)fileSay('Aperto «'+rec.name+'». «'+prevN+'» resta salvato nell’elenco dei progetti.');archInfo();
   if(!$('recent').hidden)listRecent();
   macCv.fix();
 }
@@ -8453,7 +8455,7 @@ async function listRecent(){const box=$('recent');let ps=[];try{ps=await dbAll('
     d.querySelector('button').onclick=async()=>{if(!confirm('Eliminare il progetto «'+p.name+'»?'))return;
       await dbDel('projects',p.id);
       if(curProj&&curProj.id===p.id){await stopPlay();curProj=null;restoring=true;clearItems();resetHistory();restoring=false;showProj();projLayout=null;if(window.arnoLayout)window.arnoLayout.set(null);$('saved').textContent='';render();}
-      await gcFiles();listRecent();};
+      await gcFiles();listRecent();archInfo();};
     box.appendChild(d);}
   renderLayouts(box);
 }
@@ -8481,8 +8483,21 @@ function renderLayouts(box){if(!window.arnoLayout)return;
 function raiseRec(){const h=$('recent').closest('.lyP');if(h&&window.arnoLayout)window.arnoLayout.raise(h.dataset.lyk);}
 $('recent').addEventListener('pointerdown',raiseRec);
 $('recentBtn').onclick=()=>{const b=$('recent');b.hidden=!b.hidden;if(!b.hidden){listRecent();raiseRec();}};
-$('newProj').onclick=async()=>{if(busy)return;await saveNow();curProj=null;restoring=true;clearItems();resetHistory();restoring=false;showProj();
-  $('saved').textContent='';setT(0);render();localStorage.removeItem('arnovideo-last');projLayout=null;if(window.arnoLayout)window.arnoLayout.set(null);setStatus('Nuovo progetto.');if(!$('recent').hidden)listRecent();};
+async function newProjectNamed(name){if(busy)return;await stopPlay();await saveNow();const prev=curProj&&curProj.name;curProj=null;restoring=true;clearItems();resetHistory();restoring=false;showProj();
+  $('saved').textContent='';setT(0);render();localStorage.removeItem('arnovideo-last');projLayout=null;if(window.arnoLayout)window.arnoLayout.set(null);curProj={id:'p'+Date.now(),name:name,created:Date.now()};showProj();await saveNow();
+  fileSay((prev?'«'+prev+'» è salvato: lo ritrovi in Progetto, nell’elenco dei progetti. ':'')+'Nuovo progetto «'+name+'» pronto.');if(!$('recent').hidden)listRecent();archInfo();}
+(function(){const d=document.createElement('div');d.id='npDlg';d.hidden=true;d.innerHTML='<div class="bx"><h3>Nuovo progetto</h3><p>Scrivi il nome. Il progetto di adesso resta salvato e lo ritrovi nell’elenco dei progetti.</p><input type="text" maxlength="60" aria-label="Nome del progetto"><div class="b"><button type="button" data-k="no">Annulla</button><button type="button" data-k="ok">Crea</button></div></div>';document.body.appendChild(d);
+  const inp=d.querySelector('input'),shut=()=>{d.hidden=true;inp.blur();},ok=()=>{const n=inp.value.trim().slice(0,60)||defaultName();shut();newProjectNamed(n);};
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(e.target===d||b&&b.dataset.k==='no')shut();else if(b&&b.dataset.k==='ok')ok();});
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ok();}else if(e.key==='Escape'){e.preventDefault();shut();}e.stopPropagation();});
+  $('newProj').onclick=()=>{if(busy)return;inp.value=defaultName();d.hidden=false;setTimeout(()=>{inp.focus();inp.select();},0);};})();
+// archivio: quanto occupa, protezione dalla pulizia automatica del browser, pulizia dei file non più usati
+async function archInfo(){const a=$('arch');if(!a)return;const o=a.querySelector('.as');let ps=[],u=0,pr=false;try{ps=await dbAll('projects');}catch(e){}
+  try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();u=e.usage||0;}if(navigator.storage&&navigator.storage.persisted)pr=await navigator.storage.persisted();}catch(e){}
+  const mb=u/1048576;o.innerHTML='<b>'+ps.length+'</b> '+(ps.length===1?'progetto':'progetti')+' · <b>'+(mb<1?'<1':mb>=1024?(mb/1024).toFixed(1)+' GB':mb.toFixed(0)+' MB')+'</b> usati'+(pr?' · protetto':'');o.title=pr?'L’archivio è protetto: il browser non lo cancella da solo.':'';}
+$('archClean').onclick=async()=>{if(busy)return;const b=$('archClean');b.disabled=true;await saveNow();const r=await gcFiles(true);b.disabled=false;archInfo();
+  fileSay(r.n?'Archivio ripulito: tolti '+r.n+' file non usati ('+(r.bytes/1048576<1?'meno di 1':(r.bytes/1048576).toFixed(0))+' MB).':'L’archivio è già pulito: ogni file è usato da un progetto.');};
+(async()=>{try{if(navigator.storage&&navigator.storage.persist&&!(await navigator.storage.persisted()))await navigator.storage.persist();}catch(e){}setTimeout(archInfo,1500);})();
 $('projName').onclick=()=>{const n=prompt('Nome del progetto',curProj?curProj.name:defaultName());if(n==null||!n.trim())return;
   if(!curProj)curProj={id:'p'+Date.now(),name:'',created:Date.now()};curProj.name=n.trim().slice(0,60);showProj();saveNow();};
 ['tb','fmt','fit','defDur','quality','flu'].forEach(id=>$(id).addEventListener('change',scheduleSave));
