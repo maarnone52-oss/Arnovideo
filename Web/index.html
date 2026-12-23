@@ -125,11 +125,11 @@ button{font:inherit;color:var(--text);cursor:pointer}
 .tclip .txf.on,.oclip .oxf.on{pointer-events:none}.oclip .oxq[hidden],.tclip .txq[hidden]{display:none!important}
 @media (pointer:coarse){.tclip .txf:not(.on),.tclip .txq,.tclip .txo,.oclip .oxf:not(.on),.oclip .oxq,.oclip .oxo{width:18px!important}}
 .tclip.narrow .txf:not(.on),.tclip.narrow .txq,.tclip.narrow .txo{width:7px!important}
-:is(.tclip,.oclip) .opt{z-index:14!important;width:22px!important;height:22px!important;margin:-11px 0 0 -11px!important;pointer-events:auto!important;touch-action:none;cursor:grab}
-:is(.tclip,.oclip) .opt::after,:is(.tclip,.oclip).sel .opt::after{left:6px!important;top:6px!important;width:10px!important;height:10px!important;background:#fff!important;box-shadow:0 0 0 1.5px #14161a!important}
-:is(.tclip,.oclip) .opt:hover::after,:is(.tclip,.oclip) .opt.on::after{background:#46ff7a!important;box-shadow:0 0 0 1.5px #0d2a14,0 0 5px rgba(70,255,122,.7)!important}
+:is(.tclip,.oclip,.mclip) .opt{z-index:14!important;width:22px!important;height:22px!important;margin:-11px 0 0 -11px!important;pointer-events:auto!important;touch-action:none;cursor:grab}
+:is(.tclip,.oclip,.mclip) .opt::after,:is(.tclip,.oclip,.mclip).sel .opt::after{left:7.5px!important;top:7.5px!important;width:7px!important;height:7px!important;background:#fff!important;box-shadow:0 0 0 1.5px #14161a!important}
+:is(.tclip,.oclip,.mclip) .opt:hover::after,:is(.tclip,.oclip,.mclip) .opt.on::after{background:#46ff7a!important;box-shadow:0 0 0 1.5px #0d2a14,0 0 5px rgba(70,255,122,.7)!important}
 
-@media (pointer:coarse){:is(.tclip,.oclip) .opt{width:28px!important;height:28px!important;margin:-14px 0 0 -14px!important}:is(.tclip,.oclip) .opt::after,:is(.tclip,.oclip).sel .opt::after{left:8px!important;top:8px!important;width:12px!important;height:12px!important}}
+@media (pointer:coarse){:is(.tclip,.oclip) .opt{width:28px!important;height:28px!important;margin:-14px 0 0 -14px!important}:is(.tclip,.oclip,.mclip) .opt::after,:is(.tclip,.oclip,.mclip).sel .opt::after{left:9.5px!important;top:9.5px!important;width:9px!important;height:9px!important}}
 .tclip.stretta .vpt,html.mixm .tclip .vpt,.oclip.stretta .opt{display:none!important}
 .tclip .txf.on{padding-bottom:21px!important;line-height:1;text-shadow:0 1px 2px #000}
 @media (pointer:coarse){.tclip .txz b,.tclip>.txzo,.tclip>.txzi{top:calc(50% - 8px)!important}}
@@ -245,6 +245,7 @@ html.mixm .tclip .txz,html.mixm .tclip>.txzo,html.mixm .tclip>.txzi{display:none
 .vfader .ticks i{position:absolute;left:0;right:0;height:1px;background:#4b5058}.vfader .ticks i.z{height:2px;margin-top:-1px;background:#46ff7a}
 .vmeter b{position:absolute;left:0;right:0;top:0;height:8px;background:#3a0f0a}.vmeter b.on{background:#ff2d16;box-shadow:0 0 6px #ff4530}
 /* maniglie della musica */
+.mclip .menv{position:absolute;left:2px;top:2px;width:calc(100% - 4px);height:calc(100% - 4px);overflow:visible;pointer-events:none;z-index:3}.mclip .menv .ln{fill:none;stroke:#46ff7a;stroke-width:1.5}.mclip .menv .sh{fill:rgba(0,0,0,.28)}.mclip .opt{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;z-index:14;cursor:grab}.mclip .opt::after{content:'';position:absolute;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px #14161a}.mclip.stretta .opt{display:none}
 .mclip .trim{position:absolute;top:0;bottom:0;width:14px;z-index:2;touch-action:none;cursor:ew-resize;background:linear-gradient(90deg,#b47cff,#8a52e0)}
 .mclip .trim::before{content:"";position:absolute;left:4px;top:12px;width:2px;height:16px;border-left:2px solid rgba(0,0,0,.5)}
 .mclip .trim.l{left:0;border-radius:4px 0 0 4px}.mclip .trim.r{right:0;border-radius:0 4px 4px 0}
@@ -1858,7 +1859,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.132.0';
+const VERSION='2.133.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -4105,7 +4106,20 @@ function renderMusic(){if(musHold)return;renderTit();const m2=$('mlane2');$('mla
     d.className='mclip'+(mc.id===selMusic?' sel':'')+(mc.start>=tot&&tot>0?' past':'');d.dataset.mid=mc.id;
     d.style.left=xa+'px';d.style.width=Math.max(24,xb-xa)+'px';
     d.innerHTML='<div class="trim l" data-side="l" title="Taglia l\'inizio della musica"></div><div class="trim r" data-side="r" title="Taglia la fine della musica"></div><div class="mgrip">⠿</div><div class="mname"></div>'+(mc.vol<0.995?'<div class="mvol">'+(mc.vol===0?'🔇':Math.round(mc.vol*100)+'%')+'</div>':'');
-    d.querySelector('.mname').textContent='♪ '+mc.media.name+' · da '+fmtT(mc.start);ml.appendChild(d);});}
+    d.insertAdjacentHTML('beforeend','<svg class="menv"><path class="sh"/><path class="ln"/></svg><b class="opt" data-p="0" title="Trascina: verso destra la musica entra piano, su e giù il volume"></b><b class="opt" data-p="1" title="Trascina: verso sinistra la musica esce piano, su e giù il volume"></b>');
+    d.querySelector('.mname').textContent='♪ '+mc.media.name+' · da '+fmtT(mc.start);ml.appendChild(d);musEnvLay(d,mc);});}
+/* linea del volume della musica: sale nell'entrata, resta al livello, scende nell'uscita */
+function musEnvLay(d,mc){const w=Math.max(24,d.offsetWidth||parseFloat(d.style.width)||24)-4,H=Math.max(14,(d.offsetHeight||trH.M)-4),L=musLen(mc)||mc.dur||1,k=w/L,T=6,U=H-4,y=Math.max(0,Math.min(1,mc.vol))*(T-U)+U,a=Math.min(w,mFi(mc)*k),b=Math.max(a,w-mFo(mc)*k);
+  const Lp='M0 '+(a>0?U:y)+'L'+a+' '+y+'L'+b+' '+y+'L'+w+' '+(b<w?U:y),q=e=>d.querySelector(e);if(!q('.ln'))return;q('.ln').setAttribute('d',Lp);q('.sh').setAttribute('d',Lp+'L'+w+' 0L0 0Z');
+  const P=[[a,y],[b,y]];d.querySelectorAll('.opt').forEach((e,i)=>{e.style.left=hpX(P[i][0],w)+2+'px';e.style.top=P[i][1]+2+'px';});d.classList.toggle('stretta',w<60);}
+(function(){let g=null;
+  document.addEventListener('pointerdown',e=>{const p=e.target.closest('.mclip .opt');if(!p||e.button||busy&&!playing||exporting)return;const d=p.closest('.mclip'),mc=music.find(x=>x.id===+d.dataset.mid);if(!mc)return;e.preventDefault();e.stopPropagation();
+    g={p,d,mc,i:+p.dataset.p,sx:e.clientX,sy:e.clientY,fi:mFi(mc),fo:mFo(mc),v:Math.max(0,Math.min(1,mc.vol)),mv:false,pid:e.pointerId};try{p.setPointerCapture(e.pointerId);}catch(_){}p.classList.add('on');selMusic=mc.id;selId=null;},true);
+  window.addEventListener('pointermove',e=>{if(!g||e.pointerId!==g.pid)return;const dx=(e.clientX-g.sx)/trK(),dy=(e.clientY-g.sy)/trK();if(!g.mv){if(Math.hypot(dx,dy)<3)return;g.mv=true;pushUndo('volume della musica');}
+    const mc=g.mc,L=musLen(mc),H=Math.max(14,g.d.offsetHeight-4),U=H-4,T=6,w=Math.max(24,g.d.offsetWidth)-4,k=w/L;mc.vol=Math.round(Math.max(0,Math.min(1,g.v-dy/(U-T)))*100)/100;
+    if(g.i===0)mc.fin=Math.round(Math.max(0,Math.min(L-g.fo,g.fi+dx/k))*FPS)/FPS;else mc.fout=Math.round(Math.max(0,Math.min(L-g.fi,g.fo-dx/k))*FPS)/FPS;
+    musEnvLay(g.d,mc);if(window.elMusVol&&typeof MP!=='undefined')MP.forEach(elMusVol);const tip=$('trimTip');tip.hidden=false;tip.textContent='♪ volume '+Math.round(mc.vol*100)+'% · '+(g.i===0?'entrata '+fmtT(mc.fin):'uscita '+fmtT(mc.fout));placeTip(tip,e.clientX);});
+  const up=e=>{if(!g||e.pointerId!==g.pid)return;const t=g;g=null;t.p.classList.remove('on');$('trimTip').hidden=true;if(t.mv){render();}else{renderMusic();}};window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);})();
 /* traccia dei titoli: sta in cima, perché i titoli coprono tutto. Se due titoli si accavallano vanno su due righe (al massimo tre) */
 let selTit=null,titRows=1;const TIT_H=[36,54,66],titH=()=>TIT_H[titRows-1],titOf=()=>titles.find(x=>x.id===selTit)||null;
 function titPlan(){const E=[],M=new Map();titles.slice().sort((a,b)=>a.t-b.t||b.d-a.d).forEach(x=>{let k=E.findIndex(e=>e<=x.t+.002);if(k<0)k=E.length<3?E.length:2;E[k]=x.t+x.d;M.set(x.id,k);});return {M,n:Math.max(1,E.length)};}
