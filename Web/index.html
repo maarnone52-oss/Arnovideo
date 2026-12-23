@@ -1865,7 +1865,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.144.0';
+const VERSION='2.145.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -3511,6 +3511,9 @@ function fnDraw(g,w,h,f){const R=(c,x,y,X,Y)=>{g.fillStyle=c;g.fillRect(Math.rou
   if(f.k==='b3'){row(Array.from({length:11},(_,i)=>{const v=Math.round(i*25.5);return 'rgb('+v+','+v+','+v+')';}),0,1);return;}
   const c=f.k==='v'?g.createLinearGradient(0,0,0,h):f.k==='o'?g.createLinearGradient(0,0,w,0):f.k==='d'?g.createLinearGradient(0,0,w,h):g.createRadialGradient(w/2,h/2,0,w/2,h/2,Math.hypot(w,h)/2);c.addColorStop(0,f.a);c.addColorStop(1,f.b);g.fillStyle=c;g.fillRect(0,0,w,h);}
 const fnPic=(f,w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fnDraw(c.getContext('2d'),w,h,f);return c;};
+// nero per riempire il posto lasciato dalle clip portate sopra; i neri vicini diventano uno, quelli in fondo si tolgono
+async function neroMedia(){const [m,nw]=await fnMedia({n:'nero',k:'t',a:'#000000'});if(nw){media.push(m);copyQ.push(m);runCopies();}return m;}
+function neroTidy(){for(let i=items.length-1;i>=0&&items[i]._fill;i--)items.pop();for(let i=items.length-1;i>0;i--){const a=items[i-1],b=items[i];if(a._fill&&b._fill&&!(b.xf>0)){a.dur=Math.round((a.dur+b.dur)*FPS)/FPS;items.splice(i,1);}}items.forEach(c=>{delete c._fill;});}
 async function fnMedia(f){const o=items.length?outSize():{w:1920,h:1080},k=1920/Math.max(o.w,o.h),w=Math.round(o.w*k/2)*2,h=Math.round(o.h*k/2)*2,name='Fondo '+f.n+'.png',old=media.find(m=>m.type==='img'&&m.name===name&&m.w===w&&m.h===h);if(old)return [old,false];
   const b=await new Promise((ok,no)=>fnPic(f,w,h).toBlob(b=>b?ok(b):no(new Error('disegno non riuscito')),'image/png')),file=new File([b],name,{type:'image/png'}),it={mid:++uid,type:'img',file,url:URL.createObjectURL(file),name,dur:0,w:0,h:0,thumb:'',size:file.size,fkey:'f'+Date.now()+'-'+Math.random().toString(36).slice(2,8)};await loadImage(it);return [it,true];}
 // tk null = traccia del montaggio, altrimenti traccia sopra. tl: dalla Timeline si mette vicino al segno rosso, dalla pagina File in coda
@@ -4604,8 +4607,8 @@ document.addEventListener('pointerdown',e=>{if(!$('peek').hidden&&!e.target.clos
     if(!q.on){if(e.type!=='pointerup')return;if(q.g){one(q.c);renderTrack();unlockPv();if(!hot())jumpTo(Math.max(0,Math.min(totalDur(),xToTe(q.a[0]))));}else if(!q.c&&grpN()){gsel.clear();renderSel();}return;}
     if(!q.g){if(grpN()===1){one([...gsel][0]);renderTrack();}else renderSel();return;}
     musHold=false;tr.classList.remove('gmove');ins.style.display='none';let ch=false;
-    if(q.K.length&&q.up){ovHi(null);dropOff();if(e.type==='pointerup'){const S=q.K.map(c=>startOf(items.indexOf(c))),k0=S[0];pushSnap(q.U);const made=[];q.K.forEach((c,i)=>{gsel.delete(c);const o=clipToOv(c,q.ut+(S[i]-k0),q.uk);if(o)made.push(o);});
-        gsel.clear();made.forEach(o=>gsel.add(o));normXf();if(ovE)ovE.bump();render();setStatus(made.length+(made.length>1?' clip portate':' clip portata')+' sull’overlay '+OVL(q.uk)+(made.some(o=>o.au)?': il loro audio è nella traccia Audio clip.':'.'));return;}}
+    if(q.K.length&&q.up){ovHi(null);dropOff();if(e.type==='pointerup'){const S=q.K.map(c=>startOf(items.indexOf(c))),k0=S[0];(async()=>{const nm=await neroMedia().catch(()=>null);pushSnap(q.U);const made=[];q.K.forEach((c,i)=>{gsel.delete(c);const o=clipToOv(c,q.ut+(S[i]-k0),q.uk,nm);if(o)made.push(o);});
+        if(nm)neroTidy();gsel.clear();made.forEach(o=>gsel.add(o));selId=selMusic=selTit=null;selOvl=made.length===1?made[0].id:null;normXf();if(ovE)ovE.bump();playT=Math.min(playT,Math.max(0,totalDur()-F1));render();showFrame(playT);setStatus(made.length+(made.length>1?' clip portate':' clip portata')+' sull’overlay '+OVL(q.uk)+(made.some(o=>o.au)?': il loro audio è nella traccia Audio clip.':'.')+(nm?' Al loro posto c’è il nero.':''));})();return;}}
     else if(q.K.length){if(e.type==='pointerup'&&q.at!=null){const s0=startOf(items.indexOf(q.K[0])),rest=items.filter(c=>!gsel.has(c)),n=items.slice(0,q.at).filter(c=>!gsel.has(c)).length,N=[...rest.slice(0,n),...q.K,...rest.slice(n)];
         if(N.some((c,i)=>c!==items[i])){ch=true;items.splice(0,items.length,...N);normXf();const d=startOf(items.indexOf(q.K[0]))-s0;q.F.forEach(f=>{f.c.start=Math.max(0,f.s+d);});}}}
     else ch=q.F.some(f=>Math.abs(f.c.start-f.s)>1e-4);
@@ -5158,7 +5161,7 @@ if(PAG)(function(){const tr=$('track');let v=null;
   tr.addEventListener('touchmove',e=>{if(v&&v.on&&e.cancelable)e.preventDefault();},{passive:false});})();
 function dropAt(x){for(let i=0;i<items.length;i++){const L=layout[i];if(x<L.x+L.w/2)return i;}return items.length;}
 // ogni passaggio ricorda quello che l'altra traccia non usa (audio della clip, aspetto ed effetti dell'elemento): tornando indietro si ritrova tutto
-function clipToOv(c,t,tk){const i=items.indexOf(c),n=items[i+1];if(i<0||items.length<(MAC4?1:2))return null;if(n&&!((c.xf||0)>0))n.xf=0;items.splice(i,1);
+function clipToOv(c,t,tk,fill){const i=items.indexOf(c),n=items[i+1];if(i<0||items.length<(MAC4?1:2))return null;if(fill){const b=mkClip(fill,c.dur);b.xf=c.xf||0;b.tz=c.tz||'';b._fill=true;items[i]=b;}else{if(n&&!((c.xf||0)>0))n.xf=0;items.splice(i,1);}
   const o=mkOv(c.media,0,c.tin,c.dur,c.look?JSON.parse(JSON.stringify(c.look)):null);o.alt={vol:c.vol,ain:c.ain||0,aout:c.aout||0,fin:c.fin||0,fout:c.fout||0,tin:c.tin||0,dur:c.dur,v:vGet(c)};o.sp=spd(c);o.fl=c.fl||null;o.tk=tk||0;o.start=freeT(ovT(o.tk),t,o.dur);if(MAC4&&c.type==='vid'&&!c.media.noAudio&&Math.abs(spd(c)-1)<1e-3)o.au={vol:c.vol!=null?c.vol:1,fin:fIn(c),fout:fOut(c),ain:aIn(c),aout:aOut(c),off:false};ovl.push(o);selOvl=o.id;selId=selMusic=null;if(ovE)ovE.bump();return o;}
 function ovToClip(o,at){const a=o.alt||{},eq=a.dur!=null&&Math.abs(a.dur-o.dur)<1e-4&&Math.abs(a.tin-(o.tin||0))<1e-4,c=mkClip(o.media,o.dur,o.tin,a.vol,eq?a.ain:0,eq?a.aout:0,eq?a.fin:0,eq?a.fout:0),n=items[at];c.sp=spd(o);c.fl=o.fl||null;if(a.v&&eq)Object.assign(c,a.v);
   c.look=JSON.parse(JSON.stringify(Object.assign(ovLook(o),{fin:o.fin||0,fout:o.fout||0,fx:o.fx||null})));ovl.splice(ovl.indexOf(o),1);if(n)n.xf=0;items.splice(at,0,c);selId=c.id;selOvl=selMusic=null;if(ovE)ovE.bump();return c;}
@@ -5218,7 +5221,7 @@ function ovToClip(o,at){const a=o.alt||{},eq=a.dur!=null&&Math.abs(a.dur-o.dur)<
     if(dd.from==='lib'&&dd.m.type==='aud'){pushUndo('musica «'+dd.m.name+'»');const mc=mkMusic(dd.m,musSeq(dd.tr),0,null,1,dd.tr);music.push(mc);selMusic=mc.id;selId=null;render();return;}
     if(dd.from==='lib'&&dd.up){pushUndo('«'+dd.m.name+'» sopra');const c=mkOv(dd.m,dd.ut);c.tk=dd.uk||0;c.start=freeT(ovT(c.tk),c.start,c.dur);ovl.push(c);selOvl=c.id;selId=selMusic=null;render();return;}
     if(dd.from==='lib'){pushUndo('aggiunta di «'+dd.m.name+'»');const c=mkClip(dd.m);items.splice(dd.at,0,c);selId=c.id;render();}
-    else if(dd.su){const c=items.find(x=>x.id===dd.id);if(!c||items.length<(MAC4?1:2))return;pushUndo('«'+c.name+'» sopra');const o=clipToOv(c,dd.ut,dd.uk);render();setStatus('«'+c.name+'» ora è sopra'+(c.type==='vid'&&!c.media.noAudio?(o&&o.au?': il suo audio è nella traccia Audio clip.':': qui il suo audio non si sente, torna se la riporti fra le clip.'):'.'));}
+    else if(dd.su){const c=items.find(x=>x.id===dd.id);if(!c||items.length<(MAC4?1:2))return;(async()=>{const nm=MAC4?await neroMedia().catch(()=>null):null;pushUndo('«'+c.name+'» sopra');const o=clipToOv(c,dd.ut,dd.uk,nm);if(nm)neroTidy();normXf();playT=Math.min(playT,Math.max(0,totalDur()-F1));render();showFrame(playT);setStatus('«'+c.name+'» ora è sopra'+(c.type==='vid'&&!c.media.noAudio?(o&&o.au?': il suo audio è nella traccia Audio clip.':': qui il suo audio non si sente, torna se la riporti fra le clip.'):'.')+(nm?' Al suo posto c’è il nero.':''));})();}
     else{const i=items.findIndex(x=>x.id===dd.id);let at=dd.at;if(at>i)at--;if(at!==i){pushUndo('spostamento');const [c]=items.splice(i,1);items.splice(at,0,c);}render();}
   };
   window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);
