@@ -1150,7 +1150,8 @@ html.nx.mac.pag #recent .proj>.btn{position:absolute;right:14px;top:14px;width:3
 /* File: schede e azioni a sinistra, miniature grandi a destra */
 html.nx.mac.pag #pgF>.rack{display:grid;grid-template-columns:176px minmax(0,1fr);grid-template-rows:auto auto auto 1fr;gap:12px 14px;padding:14px!important}
 html.nx.mac.pag #pgF>.rack>*{grid-column:1;margin:0!important}html.nx.mac.pag #pgF>.rack>.lbl{display:none}html.nx.mac.pag #pgF>.rack>#lib{grid-column:2;grid-row:1/6;min-height:0}
-html.nx.mac.pag #pgF .row.c:has(#addBtn){display:block}html.nx.mac.pag #pgF #addBtn{width:100%;height:48px;min-height:48px;font-size:14.5px;white-space:normal;line-height:1.2}
+html.nx.mac.pag #pgF .row.c:has(#addBtn){display:block}html.nx.mac.pag #pgF #dirBtn:not([hidden]){display:block;width:100%;height:30px;min-height:30px;margin-top:6px;font-size:12px;border-radius:8px;padding:0}html:not(.mac) #dirBtn{display:none}
+#dropHint{position:fixed;inset:0;z-index:9800;display:flex;align-items:center;justify-content:center;background:rgba(10,14,20,.55);pointer-events:none;font:700 22px system-ui,-apple-system,sans-serif;color:#fff}#dropHint[hidden]{display:none}#dropHint div{padding:26px 40px;border:3px dashed #46ff7a;border-radius:18px;background:rgba(20,38,28,.85)}html.nx.mac.pag #pgF #addBtn{width:100%;height:48px;min-height:48px;font-size:14.5px;white-space:normal;line-height:1.2}
 html.nx.mac.pag #libTabs{flex-direction:column;gap:8px}html.nx.mac.pag #libTabs .btn{flex:none;width:100%;height:38px;min-height:38px;font-size:14.5px;justify-content:space-between;padding:0 13px!important}html.nx.mac.pag #libTabs b{font-size:14px}
 html.nx.mac.pag #libBar{flex-direction:column;align-items:stretch;height:auto;gap:7px;align-self:start;padding-top:11px;border-top:1px solid #3a3e47}html.nx.mac.pag #libBar .btn{flex:none!important;width:100%;height:34px;min-height:34px;font-size:13.5px}html.nx.mac.pag #libBar .note{flex:none;font-size:12px}
 html.nx.mac.pag #lib:not(.empty):not(.none){display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));grid-auto-rows:max-content;gap:10px;padding:10px;align-content:start}
@@ -1676,6 +1677,7 @@ var splashDone=Promise.resolve();
     <span class="lbl">1 · Elenco dei file caricati</span>
     <div class="row c">
       <button class="btn play" id="addBtn">＋ Aggiungi file multimediali</button>
+      <button class="btn sm" id="dirBtn" hidden title="Scegli una cartella: ARNOCUT prende da solo tutti i video, le foto e gli audio che contiene, senza la finestra che prepara un file alla volta">📁 Aggiungi una cartella</button>
       <button class="btn sm" id="allBtn" disabled>⇣ Tutti nella timeline</button>
     </div>
     <input type="file" id="file" multiple hidden>
@@ -1863,7 +1865,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.141.0';
+const VERSION='2.142.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -8366,8 +8368,21 @@ if(PAG)(function(){const txt=e=>e&&e.closest&&e.closest('input[type=text],input:
 })();
 // niente menu del tasto destro (con «Ricarica»), tranne nei campi di testo dove serve per copiare e incollare
 document.addEventListener('contextmenu',e=>{if(!e.target.closest('input[type=text],input:not([type]),textarea'))e.preventDefault();});
+const isMediaFile=f=>/^(video|image|audio)\//.test(f.type)||/\.(mp4|m4v|mov|jpe?g|png|heic|heif|gif|webp|mp3|wav|m4a|aac|flac|aiff?)$/i.test(f.name);
+{const hint=document.createElement('div');hint.id='dropHint';hint.hidden=true;hint.innerHTML='<div>Rilascia qui i file da aggiungere</div>';document.body.appendChild(hint);let ht=0;
 ['dragover','drop'].forEach(ev=>document.addEventListener(ev,e=>{if(!e.dataTransfer||![...e.dataTransfer.types].includes('Files'))return;
-  e.preventDefault();if(ev==='drop')addFiles([...e.dataTransfer.files].filter(f=>/^(video|image)\//.test(f.type)||/\.(mp4|m4v|mov|jpe?g|png|heic|heif|gif|webp)$/i.test(f.name)));}));
+  e.preventDefault();clearTimeout(ht);if(ev==='dragover'){hint.hidden=false;ht=setTimeout(()=>{hint.hidden=true;},180);return;}hint.hidden=true;
+  const L=[...e.dataTransfer.files].filter(isMediaFile);if(!L.length)return;if(busy){fileSay('Aspetta che finisca il caricamento in corso, poi rilascia di nuovo.',true);return;}if(window.arnoPag&&MAC4&&window.arnoPag.cur!=='File')window.arnoPag.go('file');addFiles(L);}));}
+// una cartella intera (Chrome sul Mac): si sceglie la cartella, i file li legge l'app, senza la finestra che li prepara uno per uno
+(function(){const b=$('dirBtn');if(!b||!window.showDirectoryPicker)return;b.hidden=false;
+  b.onclick=async()=>{if(busy)return;let d;try{d=await window.showDirectoryPicker({id:'arnocut-media',mode:'read'});}catch(e){return;}
+    const H=[];async function walk(dir,lev){for await(const [n,h] of dir.entries()){if(n.startsWith('.'))continue;if(h.kind==='file'){if(/\.(mp4|m4v|mov|jpe?g|png|heic|heif|gif|webp|mp3|wav|m4a|aac|flac|aiff?)$/i.test(n))H.push(h);}else if(lev<2)await walk(h,lev+1);}}
+    try{setStatus('Guardo la cartella «'+d.name+'»…');await walk(d,0);}catch(e){fileSay('Non riesco a leggere la cartella: '+(e&&e.message||e),true);return;}
+    if(!H.length){fileSay('Nella cartella «'+d.name+'» non ci sono video, foto o audio.',true);return;}
+    H.sort((a,c)=>a.name.localeCompare(c.name,'it',{numeric:true}));
+    if(H.length>12&&!confirm('Nella cartella «'+d.name+'» ci sono '+H.length+' file. Aggiungerli tutti?'))return;
+    const F=[];let bad=0;for(let i=0;i<H.length;i++){loadUI(i/H.length*100,'Leggo dalla cartella '+(i+1)+' di '+H.length+'…');try{F.push(await H[i].getFile());}catch(e){bad++;}}loadUI(null);
+    if(bad)fileSay(bad+' file della cartella non si sono potuti leggere (forse sono solo su iCloud e non scaricati).',true);if(F.length)addFiles(F);};})();
 
 /* ---------- progetti: salvataggio automatico e progetti recenti ---------- */
 let db=null,curProj=null,saveTimer=null,restoring=false,projLayout=null;
