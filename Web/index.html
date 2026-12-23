@@ -1865,7 +1865,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.150.0';
+const VERSION='2.151.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -7147,7 +7147,7 @@ const FLC={lu:'#ffd54a',co:'#ff9a3d',ga:'#ff7d5c',om:'#8f9bff',al:'#ffeeb0',cr:'
   const pop=document.createElement('div');pop.id='mkPop';pop.hidden=true;pop.innerHTML='<div class="h"><b></b><span></span></div><textarea placeholder="Scrivi qui la nota…"></textarea><div class="b"><button type="button" data-k="go">⇤ Vai qui</button><button type="button" data-k="del">✕ Elimina</button><button type="button" data-k="ok">Chiudi</button></div>';document.body.appendChild(pop);
   const ta=pop.querySelector('textarea');let open=null,typed=false;
   const ord=()=>marks.slice().sort((a,b)=>a.t-b.t),num=m=>ord().indexOf(m)+1;
-  window.paintMarks=function(){const G=geo();L.style.top=G.oy+'px';L.style.left=G.ox+'px';L.style.width=G.w+'px';const O=ord(),have=new Map([...L.children].map(e=>[e.dataset.id,e]));
+  window.paintMarks=function(){if(layout.length!==items.length)return;const G=geo();L.style.top=G.oy+'px';L.style.left=G.ox+'px';L.style.width=G.w+'px';const O=ord(),have=new Map([...L.children].map(e=>[e.dataset.id,e]));
     O.forEach((m,i)=>{let e=have.get(m.id);if(!e){e=document.createElement('div');e.className='mkf';e.dataset.id=m.id;e.innerHTML='<b></b>';L.appendChild(e);}have.delete(m.id);const X=tToXe(m.t)-tr.scrollLeft;e.style.left=X+'px';e.style.display=X<-2||X>G.w+2?'none':'';const n=String(i+1);if(e.firstChild.textContent!==n)e.firstChild.textContent=n;
       e.classList.toggle('tx',!!(m.txt&&m.txt.trim()));e.classList.toggle('on',!!open&&open.id===m.id);e.title='Bandierina '+(i+1)+' · '+fmtT(m.t)+(m.txt?'\n'+m.txt:'\n(clic per scrivere una nota)');});
     have.forEach(e=>e.remove());if(open&&!marks.includes(open))close();else if(open)head();};
@@ -8429,7 +8429,8 @@ function defaultName(){const d=new Date(),p2=n=>String(n).padStart(2,'0');
   return 'Progetto '+p2(d.getDate())+'/'+p2(d.getMonth()+1)+' '+p2(d.getHours())+':'+p2(d.getMinutes());}
 function showProj(){$('projName').textContent=curProj?curProj.name:'Nuovo progetto';}
 function scheduleSave(){if(!db)return;clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,500);}
-async function saveNow(){clearTimeout(saveTimer);saveTimer=null;if(!db||restoring)return;
+let saveBlock=false;
+async function saveNow(){clearTimeout(saveTimer);saveTimer=null;if(!db||restoring||saveBlock)return;
   if(!curProj){if(!items.length&&!media.length)return;curProj={id:'p'+Date.now(),name:defaultName(),created:Date.now()};showProj();}
   const rec={id:curProj.id,name:curProj.name,created:curProj.created,updated:Date.now(),playT,
     io:expIO,ovNs,frf:FRF||null,marks:marks.length?marks.map(m=>({id:m.id,t:m.t,txt:m.txt||''})):undefined,settings:{tb:$('tb').value,fmt:$('fmt').value,fit:$('fit').value,defDur:$('defDur').value,quality:$('quality').value,flu:$('flu').value},
@@ -8460,9 +8461,9 @@ setTimeout(()=>{let q=null;try{q=localStorage.getItem('arnocut-opstep');localSto
 async function openProject(id){if(opOn){fileSay('Sto già aprendo un progetto, un momento…');return;}opOn=true;opStep='inizio';
   const wd=setTimeout(()=>{if(opOn)fileSay('L’apertura si è fermata («'+opStep+'»). Scrivi a Claude questa frase.',true);},20000);
   try{let nm='';try{const r=await dbGet('projects',id);nm=r&&r.name||'';}catch(e){}opName=nm;opSay('inizio');await openProjectRun(id);try{localStorage.removeItem('arnocut-opstep');}catch(e){}}
-  catch(e){restoring=false;fileSay('Il progetto non si è aperto («'+opStep+'»): '+(e&&e.message||e),true);try{render();}catch(_){}}
+  catch(e){restoring=false;saveBlock=true;fileSay('Il progetto non si è aperto («'+opStep+'»): '+(e&&e.message||e)+'. Non salvo niente finché non apri un progetto o ne crei uno nuovo.',true);try{render();}catch(_){}}
   finally{opOn=false;clearTimeout(wd);}}
-async function openProjectRun(id){
+async function openProjectRun(id){saveBlock=false;
   opSay('fermo il play');if(playing){await Promise.race([stopPlay(),sleep(3000)]);if(playing){playing=false;stopReq=false;}}opSay('controllo');if(busy){fileSay('Aspetta che finisca il lavoro in corso (barra in basso), poi apri il progetto.',true);return;}opSay('finisco le copie');await flushCopies();opSay('salvo il progetto di adesso');await Promise.race([saveNow(),sleep(5000)]);const prevN=curProj&&curProj.id!==id?curProj.name:null;
   opSay('leggo il progetto');const rec=await dbGet('projects',id);if(!rec){fileSay('Progetto non trovato nell’archivio.',true);return;}opSay('leggo i file');
   restoring=true;clearItems();let missing=0;setStatus('Apro «'+rec.name+'»…');
@@ -8534,7 +8535,7 @@ function renderLayouts(box){if(!window.arnoLayout)return;
 function raiseRec(){const h=$('recent').closest('.lyP');if(h&&window.arnoLayout)window.arnoLayout.raise(h.dataset.lyk);}
 $('recent').addEventListener('pointerdown',raiseRec);
 $('recentBtn').onclick=()=>{const b=$('recent');b.hidden=!b.hidden;if(!b.hidden){listRecent();raiseRec();}};
-async function newProjectNamed(name){if(busy){fileSay('Aspetta che finisca il lavoro in corso, poi crea il nuovo progetto.',true);return;}await stopPlay();await flushCopies();await saveNow();const prev=curProj&&curProj.name;curProj=null;restoring=true;clearItems();resetHistory();restoring=false;showProj();
+async function newProjectNamed(name){saveBlock=false;if(busy){fileSay('Aspetta che finisca il lavoro in corso, poi crea il nuovo progetto.',true);return;}await stopPlay();await flushCopies();await saveNow();const prev=curProj&&curProj.name;curProj=null;restoring=true;clearItems();resetHistory();restoring=false;showProj();
   $('saved').textContent='';setT(0);render();localStorage.removeItem('arnovideo-last');projLayout=null;if(window.arnoLayout)window.arnoLayout.set(null);curProj={id:'p'+Date.now(),name:name,created:Date.now()};showProj();await saveNow();
   fileSay((prev?'«'+prev+'» è salvato: lo ritrovi in Progetto, nell’elenco dei progetti. ':'')+'Nuovo progetto «'+name+'» pronto.');if(!$('recent').hidden)listRecent();archInfo();}
 (function(){const d=document.createElement('div');d.id='npDlg';d.hidden=true;d.innerHTML='<div class="bx"><h3>Nuovo progetto</h3><p>Scrivi il nome. Il progetto di adesso resta salvato e lo ritrovi nell’elenco dei progetti.</p><input type="text" maxlength="60" aria-label="Nome del progetto"><div class="b"><button type="button" data-k="no">Annulla</button><button type="button" data-k="ok">Crea</button></div></div>';document.body.appendChild(d);
