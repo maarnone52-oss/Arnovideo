@@ -1051,7 +1051,8 @@ html.fxm #fxTop{display:flex;flex:1 1 0;min-width:0;gap:5px}#fxTop .btn{flex:0 0
 #logoLib .lgh .mk{width:auto;padding:0 10px;font:700 12px system-ui,sans-serif;background:#3a2c08;border-color:#ffb21e;color:#ffd27a}#logoLib .lgc button.my{color:#ffd27a}#logoLib .lgc button.my.on{color:#2a1c00}#logoLib .lge{grid-column:1/-1;margin:10px 4px;color:#9aa1ad;font:500 12px/1.4 system-ui,sans-serif}
 #logoLib .lgg button{position:relative}#logoLib .lgx{position:absolute;top:2px;right:2px;display:none;gap:2px;font-style:normal}#logoLib .lgg button:hover .lgx{display:flex}#logoLib .lgx b{min-width:18px;height:18px;padding:0 3px;border-radius:5px;background:#111;color:#fff;font:600 11px/18px system-ui,sans-serif;cursor:pointer}#logoLib .lgx b:hover{background:#ffb21e;color:#111}#logoLib .lgx b.sure{background:#e5484d;display:block}#logoLib .lgg button:has(.sure) .lgx{display:flex}
 #ttPop .nwg{display:grid;flex:0 0 auto;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;margin-bottom:8px}#ttPop .pb .nwg .btn{height:auto!important;min-height:0!important;font-size:11.5px!important;display:flex;flex-direction:column;align-items:stretch;padding:4px;gap:3px}#ttPop .nwg img{width:100%;aspect-ratio:2.5;border-radius:5px;display:block}#ttPop .nwg span{font-size:11.5px;text-align:center}#ttPop .nwg .nwn{display:flex;align-items:center;justify-content:center;aspect-ratio:2.5;font-size:13px}
-#ttPop .nwc{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+#ttPop .nwc .lb{font-size:12px;color:#aab1bd;flex:0 0 100%}#ttPop .pb .nwc .btn{height:28px!important;min-height:28px!important;font-size:12px!important;padding:0 8px}
+#ttPop .nwc{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
 html.aiOn #menuBar,html.aiOn #menuDrop{display:none!important}#aiBox{position:fixed;inset:0;z-index:2147483646;background:#0b0e14}#aiBox[hidden]{display:none}#aiBox iframe{width:100%;height:100%;border:0;display:block}
 #lgEd{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;font:400 13px system-ui,-apple-system,sans-serif;color:#e8eaee}#lgEd[hidden]{display:none}
 #lgEd .lgw{width:min(900px,96vw);max-height:94vh;display:flex;flex-direction:column;gap:10px;box-sizing:border-box;padding:14px;background:#151820;border:1px solid #3a3f4a;border-radius:16px;box-shadow:0 24px 70px rgba(0,0,0,.7)}
@@ -1900,7 +1901,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.167.0';
+const VERSION='2.168.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -5535,6 +5536,26 @@ function newsBmp(x,w,h){const u=Math.max(6,Math.min(w,h)*(x.size||8)/100*.62),st
     L.sh.forEach(s=>{g.save();g.translate(s.x,s.y);g.globalAlpha=s.op==null?1:s.op;nwPath(g,s);g.fillStyle=nwFill(g,s);g.fill();g.restore();});L.tx.forEach(t=>nwDrawTx(g,t,t.text));}
   b={c:cv,bw,bh,pad};titBM.set(key,b);while(titBM.size>16)titBM.delete(titBM.keys().next().value);return b;}
 /* fondino personalizzato in ArnoImpact: l'immagine si carica una volta */
+/* fondini animati: le forme si compongono una dopo l'altra, poi si sviluppa la scritta. na = tipo di animazione */
+const NWA=[['','Scorre'],['comp','Si compone'],['type','Macchina da scrivere'],['su','Dal basso'],['pop','Pop']];
+const nwE=p=>1-Math.pow(1-Math.max(0,Math.min(1,p)),3),nwBack=p=>{p=Math.max(0,Math.min(1,p));const c=1.7;return 1+(c+1)*Math.pow(p-1,3)+c*Math.pow(p-1,2);};
+const NWL=new Map();
+function nwAnim(g,x,q,T,w,h){const u=Math.max(6,Math.min(w,h)*(x.size||8)/100*.62),st=nwStyle(x.nw),c=x.nc||st[2],tt=nwTexts(x),key=[x.nw,c,x.text,u.toFixed(1)].join('|');
+  let L=NWL.get(key);if(!L){L=nwLayout(st[0],c,tt.T,tt.S,tt.G,u);NWL.set(key,L);if(NWL.size>12)NWL.delete(NWL.keys().next().value);}
+  const A=Math.min(1.8,(x.d||1)*.4),O=Math.min(.7,(x.d||1)*.2),tin=T-x.t,tout=x.t+x.d-T;let p,back=false;if(tout<O){p=tout/O;back=true;}else p=tin/A;
+  if(p>=1)return false;p=Math.max(0,p);const n=L.sh.length,shP=.62,stg=n>1?shP*.55/(n-1):0,sd=shP-stg*(n-1),txS=shP*.85,txD=1-txS;
+  g.save();g.translate(q.l,q.t);
+  L.sh.forEach((s,i)=>{let e=(p-i*stg)/sd;if(back)e=p*1.6-(n-1-i)*.05;e=Math.max(0,Math.min(1,e));if(e<=0)return;g.save();g.translate(s.x,s.y);let al=s.op==null?1:s.op;
+    if(x.na==='su'){const k=nwE(e);g.translate(0,(1-k)*s.h*1.2);al*=k;}else if(x.na==='pop'){const k=Math.max(0,nwBack(e));g.scale(k,k);al*=Math.min(1,e*3);}
+    else{const k=nwE(e);g.translate(-s.w/2,0);g.scale(Math.max(.001,k),1);g.translate(s.w/2,0);}
+    g.globalAlpha*=al;nwPath(g,s);g.fillStyle=nwFill(g,s);g.fill();g.restore();});
+  L.tx.forEach((t,i)=>{let e=(p-txS-i*.06)/txD;if(back)e=p*2-.4;e=Math.max(0,Math.min(1,e));if(e<=0)return;g.save();
+    if(x.na==='type'){const ch=[...t.text],m=Math.ceil(ch.length*e);nwDrawTx(g,t,ch.slice(0,m).join(''));}
+    else if(x.na==='su'){const k=nwE(e);g.globalAlpha*=k;g.translate(0,(1-k)*t.fs*.8);g.beginPath();g.rect(t.l-t.fs,t.y-t.fs*.75,9999,t.fs*1.5);g.clip();nwDrawTx(g,t,t.text);}
+    else if(x.na==='pop'){g.globalAlpha*=nwE(e);nwDrawTx(g,t,t.text);}
+    else{const k=nwE(e),tw=nwW(t.text,t.f,t.b,t.fs);g.beginPath();g.rect(t.l-2,t.y-t.fs,(tw+4)*k,t.fs*2);g.clip();nwDrawTx(g,t,t.text);}
+    g.restore();});
+  g.restore();return true;}
 const NWI=new Map();function nwImg(N){let im=NWI.get(N.rev);if(!im){im=new Image();im.onload=()=>{titBM.clear();titRev++;};im.src=N.png;NWI.set(N.rev,im);}return im;}
 function titBmp(x,w,h){if(x.nw)return newsBmp(x,w,h);const fs=Math.max(6,Math.min(w,h)*(x.size||8)/100),key=[x.text,x.font,fs.toFixed(1),x.color,x.bg,x.align,Math.round(w)].join('\u0001');let b=titBM.get(key);if(b){titBM.delete(key);titBM.set(key,b);return b;}
   const c=document.createElement('canvas'),g=c.getContext('2d'),F=TIT_FONT[x.font]||TIT_FONT.system,font=F[0]+' '+fs.toFixed(2)+'px '+F[1],box=x.bg==='box',px=box?fs*.4:0,py=box?fs*.18:0,pad=Math.ceil(fs*.5),max=w*.92-px*2,lines=[];g.font=font;
@@ -5591,6 +5612,7 @@ function frGeo(B,f){f=Object.assign({},FRD,f||{});const cx=B.l+B.w/2,cy=B.t+B.h/
 function frWrap(g,B,f,draw){if(!crOn({fr:f})){draw();return;}const q=frGeo(B,f);if(q.C.w<1||q.C.h<1)return;g.save();g.beginPath();g.rect(q.C.l,q.C.t,q.C.w,q.C.h);g.clip();g.translate(q.cx,q.cy);g.scale(q.kx,q.ky);g.translate(-q.cx,-q.cy);try{draw();}finally{g.restore();}}
 function drawTitles(g,T,w,h,alphaOf){for(const x of titles){const a=alphaOf?alphaOf(x):titAlpha(x,T);if(a<=0||!x.text)continue;if(x.fr&&crOn(x)){frWrap(g,titBox(x,w,h,T),x.fr,()=>drawTitles1(g,x,a,T,w,h));continue;}drawTitles1(g,x,a,T,w,h);}}
 function drawTitles1(g,x,a,T,w,h){if(x.mv){g.globalAlpha=a;titMove(g,x,T,w,h);g.globalAlpha=1;return;}const q=titBox(x,w,h);g.globalAlpha=a;
+  if(x.nw&&x.na&&!x.nimg&&!x.fade&&T!=null&&(playing||exporting)&&nwAnim(g,x,q,T,w,h)){g.globalAlpha=1;return;}
   if(x.nw&&!x.fade&&T!=null&&(playing||exporting)){const D=Math.min(.45,(x.d||1)/3),e0=Math.max(0,Math.min(1,(T-x.t)/D,(x.t+x.d-T)/D)),e=1-Math.pow(1-e0,3);if(e<1){g.save();g.beginPath();g.rect(q.l-q.b.pad,q.t-q.b.pad-2,(q.w+2*q.b.pad)*e,q.h+2*q.b.pad+4);g.clip();g.drawImage(q.b.c,q.l-q.b.pad,q.t-q.b.pad);g.restore();g.globalAlpha=1;return;}}   // i fondini news entrano ed escono scorrendo da sinistra
   g.drawImage(q.b.c,q.l-q.b.pad,q.t-q.b.pad);g.globalAlpha=1;}
 function outSize(){
@@ -8246,7 +8268,7 @@ if(PAG&&ovE)(function(){const root=document.documentElement,on=()=>root.classLis
     if(kind==='size')return '<div class="st"><button type="button" class="btn" data-r="size" data-d="-0.5">−</button><span class="lcd" id="ttSv">'+x.size+'%</span><button type="button" class="btn" data-r="size" data-d="0.5">＋</button></div><input type="range" id="ttRg" min="3" max="40" step="0.5" value="'+x.size+'"><p class="mt0">Oppure allarga il titolo con due dita sul video.</p>';
     if(kind==='color')return '<div class="sw">'+COL.map(c=>'<button type="button" data-a="color" data-v="'+c+'" class="'+(x.color===c?'on':'')+'" style="background:'+c+'" aria-label="'+c+'"></button>').join('')+'</div><label class="alt">Altro colore<input type="color" id="ttCo" value="'+x.color+'"></label>';
     if(kind==='news'){const cc=x.nc||(x.nw?nwStyle(x.nw)[2]:'');return '<div class="nwg">'+b('nwoff','','<span class="nwn">Nessuno</span>',!x.nw)+NEWS.map(s=>b('nws',s[0],'<img alt="" src="'+nwThumb(s[0],x.nw===s[0]&&x.nc?x.nc:s[2])+'"><span>'+s[1]+'</span>',x.nw===s[0])).join('')+'</div>'
-      +(x.nw?'<div class="nwc"><label class="alt">Colore principale<input type="color" id="ttNc" value="'+cc+'"></label>'+b('nwreset','','↺ Colore originale')+'</div><div class="g">'+b('nwai','','✎ Modifica in ArnoImpact (forme, colori, logo)')+(x.nimg?b('nwplain','','↺ Fondino originale'):'')+'</div>':'')
+      +(x.nw?'<div class="nwc"><span class="lb">Animazione</span>'+NWA.map(a=>b('nwa',a[0],a[1],(x.na||'')===a[0])).join('')+b('nwtry','','▶ Prova')+'</div>'+(x.nimg&&x.na?'<p class="mt0">Con il fondino ritoccato in ArnoImpact l’animazione è «Scorre».</p>':'')+'<div class="nwc"><label class="alt">Colore principale<input type="color" id="ttNc" value="'+cc+'"></label>'+b('nwreset','','↺ Colore originale')+'</div><div class="g">'+b('nwai','','✎ Modifica in ArnoImpact (forme, colori, logo)')+(x.nimg?b('nwplain','','↺ Fondino originale'):'')+'</div>':'')
       +'<p class="mt0">Nel testo: 1ª riga = titolo, 2ª riga = sottopancia, 3ª riga = scritta della targhetta (ULTIM’ORA, LIVE…) o numero di maglia.'+(x.nimg?' Fondino ritoccato in ArnoImpact: se allunghi molto il testo, riaprilo e allarga le forme.':'')+'</p>';}
     if(kind==='pos')return '<div class="g c3">'+Object.keys(PO).map(k=>b('pos',k,PO[k],x.pos===k)).join('')+b('grid','','Griglia '+(grid?'sì':'no'),grid)+'</div><p class="mt0">Trascina il titolo sul video per metterlo dove vuoi.</p>';
     if(kind==='time'){const st=(k,l,v,d)=>'<div class="st"><span class="lb">'+l+'</span><button type="button" class="btn" data-r="'+k+'" data-d="-1">−1</button><button type="button" class="btn" data-r="'+k+'" data-d="-'+d+'">−'+String(d).replace('.',',')+'</button><span class="lcd" data-l="'+k+'">'+v+'</span><button type="button" class="btn" data-r="'+k+'" data-d="'+d+'">+'+String(d).replace('.',',')+'</button><button type="button" class="btn" data-r="'+k+'" data-d="1">+1</button></div>';
@@ -8273,6 +8295,8 @@ if(PAG&&ovE)(function(){const root=document.documentElement,on=()=>root.classLis
     else if(a==='nwreset'){if(x.nc){pushUndo('colore del fondino');delete x.nc;delete x.nimg;changed();refresh();}}
     else if(a==='nwplain'){if(x.nimg){pushUndo('fondino originale');delete x.nimg;changed();refresh();}}
     else if(a==='nwai')nwEdit(x);
+    else if(a==='nwa'){if((x.na||'')===v)return;pushUndo('animazione del fondino');if(v)x.na=v;else delete x.na;changed();refresh();}
+    else if(a==='nwtry'){(async()=>{await seek(x.t);if(!playing)$('playBtn').click();})();}
     else if(a==='grid'){grid=!grid;try{localStorage.setItem('arnovideo-titgriglia',grid?'1':'0');}catch(_){}refresh();}
     else if(a==='mv')move(v);else if(a==='dir'||a==='sp'){if(x&&x[a]!==(a==='dir'?+v:v)){set(a,a==='dir'?+v:v,false);goTo(x);}}
     else if(a==='now')set('t',T1(Math.min(playT,Math.max(0,totalDur()-.1))),false);
