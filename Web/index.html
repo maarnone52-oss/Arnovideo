@@ -1259,7 +1259,8 @@ html.nx.mac.pag #mirrorBox .mini #clock2{width:auto;flex-direction:row;align-ite
 html.nx.mac.pag #tlCtl .vrow{row-gap:6px}html.nx.mac.pag #tlCtl .vrow .btn,html.nx.mac.pag #tlCtl .tlbar .btn{font-size:13px!important;border-radius:8px!important}html.nx.mac.pag #tlCtl #viewSel,html.nx.mac.pag #tlCtl .tlbar,html.nx.mac.pag #mxBtns,html.nx.mac.pag #fxTop{gap:5px!important}html.nx.mac.pag #tlCtl #snapBtn{font-size:0!important}html.nx.mac.pag #snapBtn::before{font-size:15px}
 html.nx.mac.pag #jogRow,html.nx.mac.pag.fxm #jogRow{gap:5px!important}html.nx.mac.pag #jogRow .btn,html.nx.mac.pag #jogRow .frs,html.nx.mac.pag.fxm #jogRow .frs{border-radius:8px!important;font-size:12px!important}html.nx.mac.pag #jogRow .frs,html.nx.mac.pag.fxm #jogRow .frs{flex-basis:48px!important}html.nx.mac.pag #jogRow #jogM,html.nx.mac.pag.fxm #jogRow #jogM{flex-basis:58px!important;font-size:11.5px!important}html.nx.mac.pag #jogW{border-radius:8px}
 html.nx.mac.pag.fxm.wide #fxTop{row-gap:6px!important}html.nx.mac.pag.fxm.wide #fxTop [data-x=prev],html.nx.mac.pag.fxm.wide #fxTop [data-x=next]{flex-basis:32px}html.nx.mac.pag.fxm.wide #fxTop .nm{flex-basis:calc(100% - 80px)}
-html.nx.mac.pag.mixm #mxBtns{flex-wrap:wrap}html.nx.mac.pag.mixm #mxBtns #mxRec{flex:0 0 100%;gap:8px}html.nx.mac.pag #mxRec svg{width:22px;height:14px}
+html.nx.mac.pag.mixm #mxBtns{flex-wrap:wrap}
+#mxSL{display:none}html.mac.mixm #mxSL{display:flex;flex:0 0 100%;align-items:center;gap:6px;height:22px;font:600 10.5px system-ui,sans-serif;color:#b9c1cf}html.mac.mixm #mxSL input{flex:1;min-width:0;accent-color:#ff7ad9}html.mac.mixm #mxSL b{min-width:32px;text-align:right;color:#ff7ad9}html.nx.mac.pag.mixm #mxBtns #mxRec{flex:0 0 100%;gap:8px}html.nx.mac.pag #mxRec svg{width:22px;height:14px}
 /* Mac, Effetti: striscia larga fino al bordo; in alto a destra elenco degli elementi Sopra e libreria, piccoli e scorrevoli */
 html.nx.mac.pag.fxm.wide #fxL{margin-right:0}html.nx.mac.pag.fxm.wide #fxB{bottom:auto;height:var(--sh);padding:7px;gap:6px}
 html.nx.mac.pag.fxm.wide #fxEl{display:flex;flex-direction:column;flex:1 1 0;min-width:0;height:var(--sh);box-sizing:border-box;padding:7px;gap:6px;border-radius:12px;background:#1b1e23;box-shadow:inset 0 0 0 1px #3a3e47}
@@ -1896,7 +1897,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.163.0';
+const VERSION='2.164.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -6956,7 +6957,7 @@ function wheelDraw(c,raw,pos,col,flash){const x=c.getContext('2d');const d=Math.
    A video fermo il cursore mette un punto sul segno rosso, o cambia il livello di quello che c'è. I punti si spostano col dito. */
 (function(){if(!PAG)return;const root=document.documentElement,on=()=>root.classList.contains('mixm'),vrow=document.querySelector('.vrow'),und=document.querySelector('.under'),cv=$('mxC'),g=cv.getContext('2d');
   const MG=/[?&]mac=1/.test(location.search),mk=(t,id,h)=>{const e=document.createElement(t);e.id=id;if(h)e.innerHTML=h;return e;};
-  const bt=mk('div','mxBtns','<button type="button" class="btn xs" id="mxRec" title="Scrive in tempo reale la linea del mix mentre muovi il cursore. Non registra audio né video" aria-label="Acquisisci l’inviluppo del mix in tempo reale"><svg viewBox="0 0 22 14" aria-hidden="true"><path d="M2 11 7 4l5 5 7-6"/><circle cx="2" cy="11" r="1.8"/><circle cx="7" cy="4" r="1.8"/><circle cx="12" cy="9" r="1.8"/><circle cx="19" cy="3" r="1.8"/></svg><span>'+(MG?'Acquisisci inviluppo mix':'Inviluppo')+'</span></button><button type="button" class="btn xs" id="mxPr" aria-label="Punto precedente">◀︎●</button><button type="button" class="btn xs" id="mxNx" aria-label="Punto successivo">●▶︎</button><button type="button" class="btn xs" id="mxDel" aria-label="Togli il punto">✕●</button><button type="button" class="btn xs" id="mxUn" aria-label="Annulla">↶</button><button type="button" class="btn xs" id="mxRe" aria-label="Ripeti">↷</button><button type="button" class="btn xs" id="mxCut" title="Taglia in due l’audio scelto nel punto del segno rosso" aria-label="Taglia">✂︎ Taglia</button><button type="button" class="btn xs" id="mxSimp" title="Semplifica la linea del mix: toglie i punti che non servono e la rende più morbida" aria-label="Semplifica la linea">〰 Semplifica</button>');vrow.appendChild(bt);
+  const bt=mk('div','mxBtns','<button type="button" class="btn xs" id="mxRec" title="Scrive in tempo reale la linea del mix mentre muovi il cursore. Non registra audio né video" aria-label="Acquisisci l’inviluppo del mix in tempo reale"><svg viewBox="0 0 22 14" aria-hidden="true"><path d="M2 11 7 4l5 5 7-6"/><circle cx="2" cy="11" r="1.8"/><circle cx="7" cy="4" r="1.8"/><circle cx="12" cy="9" r="1.8"/><circle cx="19" cy="3" r="1.8"/></svg><span>'+(MG?'Acquisisci inviluppo mix':'Inviluppo')+'</span></button><button type="button" class="btn xs" id="mxPr" aria-label="Punto precedente">◀︎●</button><button type="button" class="btn xs" id="mxNx" aria-label="Punto successivo">●▶︎</button><button type="button" class="btn xs" id="mxDel" aria-label="Togli il punto">✕●</button><button type="button" class="btn xs" id="mxUn" aria-label="Annulla">↶</button><button type="button" class="btn xs" id="mxRe" aria-label="Ripeti">↷</button><button type="button" class="btn xs" id="mxCut" title="Taglia in due l’audio scelto nel punto del segno rosso" aria-label="Taglia">✂︎ Taglia</button><button type="button" class="btn xs" id="mxSimp" title="Semplifica la linea del mix: toglie i punti che non servono e la rende più morbida" aria-label="Semplifica la linea">〰 Semplifica</button><label id="mxSL" title="Quanto semplificare: poco = toglie solo i punti superflui; molto = rampe più dritte e morbide. I punti a 0% e 100% restano sempre"><span>Semplifica</span><input type="range" min="10" max="100" step="10" value="50" aria-label="Livello di semplificazione"><b>50%</b></label>');vrow.appendChild(bt);
   {const b=mk('button','mxClr','Azzera');b.type='button';b.className='btn';document.querySelector('#tlCtl [data-m=frame]').after(b);}
   const row=mk('div','mxRow','<div id="mxLb"><span></span><em></em><span></span></div><div id="mxS" role="slider" aria-label="Mix fra audio di ripresa e musica" aria-valuemin="-100" aria-valuemax="100"><u></u><i>0 dB</i><s></s><i>0 dB</i><b></b></div>');und.prepend(row);
   const bd=mk('div','mxBadge','Inviluppo mix: pronto');$('mirrorBox').appendChild(bd);
@@ -7044,11 +7045,26 @@ function wheelDraw(c,raw,pos,col,flash){const x=c.getContext('2d');const d=Math.
   $('mxNx').onclick=()=>still(()=>{const p=mixA.find(p=>p.t>playT+.6*F1);if(p)at(p.t);});
   $('mxDel').onclick=()=>picked()?(()=>{if(exporting||mq||gd||pd||f)return;pushUndo(grp.size===1?'punto del mix tolto':grp.size+' punti del mix tolti');mixA=mixA.filter(p=>!grp.has(p));grp.clear();stay=null;done();mixApply(playT);val=mixAt(playT);show();paint();ui();})():still(()=>{const i=sel();if(i<0)return;pushUndo('punto del mix tolto');mixA=mixA.filter((_,k)=>k!==i);done();});
   // semplifica: ammorbidisce (media fra vicini) e toglie i punti che stanno quasi sulla retta fra gli altri
-  $('mxSimp').onclick=()=>still(()=>{const n0=mixA.length;if(n0<4)return;let P=mixA.map(p=>({t:p.t,v:p.v}));
-    for(let k=0;k<2;k++)P=P.map((p,i)=>i===0||i===P.length-1?p:{t:p.t,v:(P[i-1].v+2*p.v+P[i+1].v)/4});
-    const keep=new Array(P.length).fill(false);keep[0]=keep[P.length-1]=true;const E=.04,rdp=(a,b)=>{let m=-1,mi=-1;for(let i=a+1;i<b;i++){const k=(P[i].t-P[a].t)/((P[b].t-P[a].t)||1),d=Math.abs(P[i].v-(P[a].v+(P[b].v-P[a].v)*k));if(d>m){m=d;mi=i;}}if(m>E){keep[mi]=true;rdp(a,mi);rdp(mi,b);}};rdp(0,P.length-1);
-    const N=P.filter((p,i)=>keep[i]).map(p=>({t:q(p.t),v:Math.abs(p.v)<.02?0:Math.abs(p.v)>.98?Math.sign(p.v):Math.round(p.v*1000)/1000}));if(N.length>=n0)return;
-    pushUndo('linea del mix semplificata');mixA=N;grp.clear();done();setStatus('Linea del mix semplificata: da '+n0+' a '+N.length+' punti. Per tornare indietro: ↶');});
+  /* semplifica: i punti a 0% e 100% (estremi della linea) restano sempre; si sfoltiscono soprattutto le rampe con molti punti ravvicinati. Livello in % */
+  const SL=$('mxSL'),slI=SL.querySelector('input'),slB=SL.querySelector('b');try{const v=+localStorage.getItem('arnocut-simp');if(v>=10&&v<=100)slI.value=v;}catch(e){}
+  const slShow=()=>{slB.textContent=slI.value+'%';};slShow();slI.addEventListener('input',()=>{slShow();try{localStorage.setItem('arnocut-simp',slI.value);}catch(e){}});
+  $('mxSimp').onclick=()=>still(()=>{const n0=mixA.length;if(n0<4)return;const L=+slI.value/100;
+    let P=mixA.map(p=>({t:p.t,v:Math.abs(p.v)>.98?Math.sign(p.v):p.v}));const ext=p=>Math.abs(p.v)>=1;
+    // estremi: in una serie di punti a 0%/100% uguali restano il primo e l'ultimo
+    const A=P.map((p,i)=>i===0||i===P.length-1||ext(p)&&!(i>0&&i<P.length-1&&P[i-1].v===p.v&&P[i+1].v===p.v));
+    const keep=A.slice(),E=.006+.13*L*L,pass=Math.round(L*3),minG=L*.6;
+    for(let a=0;a<P.length-1;){let b=a+1;while(!A[b])b++;
+      if(b-a>1){let S=P.slice(a,b+1).map(p=>({t:p.t,v:p.v}));
+        for(let k=0;k<pass;k++)S=S.map((p,i)=>i===0||i===S.length-1?p:{t:p.t,v:(S[i-1].v+2*p.v+S[i+1].v)/4});
+        const kp=new Array(S.length).fill(false);kp[0]=kp[S.length-1]=true;
+        const rdp=(x,y)=>{let m=-1,mi=-1;for(let i=x+1;i<y;i++){const k=(S[i].t-S[x].t)/((S[y].t-S[x].t)||1),d=Math.abs(S[i].v-(S[x].v+(S[y].v-S[x].v)*k));if(d>m){m=d;mi=i;}}if(m>E){kp[mi]=true;rdp(x,mi);rdp(mi,y);}};rdp(0,S.length-1);
+        // punti troppo vicini nel tempo (rampe fitte): si tiene uno ogni minG secondi
+        let last=S[0].t;for(let i=1;i<S.length-1;i++)if(kp[i]){if(S[i].t-last<minG&&S[S.length-1].t-S[i].t>=minG*.5)kp[i]=false;else last=S[i].t;}
+        for(let i=1;i<S.length-1;i++){keep[a+i]=kp[i];P[a+i]=S[i];}}
+      a=b;}
+    const N=P.filter((p,i)=>keep[i]).map(p=>({t:q(p.t),v:ext(p)?Math.sign(p.v):Math.max(-.999,Math.min(.999,Math.round(p.v*1000)/1000))}));
+    if(N.length>=n0){setStatus('La linea è già semplice a questo livello ('+slI.value+'%): prova un livello più alto.');return;}
+    pushUndo('linea del mix semplificata');mixA=N;grp.clear();done();setStatus('Linea del mix semplificata al '+slI.value+'%: da '+n0+' a '+N.length+' punti (0% e 100% restano). Per tornare indietro: ↶');});
   $('mxUn').onclick=()=>still(undo,true);$('mxRe').onclick=()=>still(redo,true);
   $('mxClr').onclick=()=>still(()=>{pushUndo('mix azzerato');mixA=[];mixS='';scheduleSave();render();setStatus('Mix azzerato. Per ripensarci: ↶');},true);
   /* i punti si prendono col dito e si spostano: in su e in giù il livello, a destra e a sinistra il tempo */
