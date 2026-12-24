@@ -1,7 +1,7 @@
 // ARNOVIDEO: tiene la pagina sul dispositivo per usarla anche senza internet.
 // Cambiare VERSIONE a ogni aggiornamento della pagina.
-const VERSIONE = 'arnovideo-2.164.0';
-const FILE = ['./', './index.html', './monitor.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const VERSIONE = 'arnovideo-2.165.0';
+const FILE = ['./', './index.html', './monitor.html', './arnoimpact.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSIONE).then(c => c.addAll(FILE)).then(() => self.skipWaiting()));

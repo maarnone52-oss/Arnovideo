@@ -1050,6 +1050,7 @@ html.fxm #fxTop{display:flex;flex:1 1 0;min-width:0;gap:5px}#fxTop .btn{flex:0 0
 #fxBody .ck button.on{border-color:#46ff7a;box-shadow:0 0 0 1px #46ff7a;color:#8dffae}#fxBody .cc{display:flex;gap:5px}#vlgBtn{display:none}html.mac.pag #mirrorBox #vlgBtn:not([hidden]){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;flex:0 0 26px;width:26px;align-self:stretch;margin:0 1px;padding:6px 0;border-radius:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#ffd27a;cursor:pointer}html.mac.pag #mirrorBox #vlgBtn:hover{background:rgba(255,210,122,.16)}#vlgBtn i{font-style:normal;font-size:15px}#vlgBtn span{writing-mode:vertical-rl;font:800 11px/1 system-ui,sans-serif;letter-spacing:2px}#logoLib{position:fixed;z-index:9000;width:min(420px,94vw);max-height:min(460px,86vh);box-sizing:border-box;display:flex;flex-direction:column;background:#151820;border:1px solid #3a3f4a;border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.6);padding:10px;color:#e8eaee}#logoLib[hidden]{display:none}
 #logoLib .lgh .mk{width:auto;padding:0 10px;font:700 12px system-ui,sans-serif;background:#3a2c08;border-color:#ffb21e;color:#ffd27a}#logoLib .lgc button.my{color:#ffd27a}#logoLib .lgc button.my.on{color:#2a1c00}#logoLib .lge{grid-column:1/-1;margin:10px 4px;color:#9aa1ad;font:500 12px/1.4 system-ui,sans-serif}
 #logoLib .lgg button{position:relative}#logoLib .lgx{position:absolute;top:2px;right:2px;display:none;gap:2px;font-style:normal}#logoLib .lgg button:hover .lgx{display:flex}#logoLib .lgx b{min-width:18px;height:18px;padding:0 3px;border-radius:5px;background:#111;color:#fff;font:600 11px/18px system-ui,sans-serif;cursor:pointer}#logoLib .lgx b:hover{background:#ffb21e;color:#111}#logoLib .lgx b.sure{background:#e5484d;display:block}#logoLib .lgg button:has(.sure) .lgx{display:flex}
+html.aiOn #menuBar,html.aiOn #menuDrop{display:none!important}#aiBox{position:fixed;inset:0;z-index:2147483646;background:#0b0e14}#aiBox[hidden]{display:none}#aiBox iframe{width:100%;height:100%;border:0;display:block}
 #lgEd{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;font:400 13px system-ui,-apple-system,sans-serif;color:#e8eaee}#lgEd[hidden]{display:none}
 #lgEd .lgw{width:min(900px,96vw);max-height:94vh;display:flex;flex-direction:column;gap:10px;box-sizing:border-box;padding:14px;background:#151820;border:1px solid #3a3f4a;border-radius:16px;box-shadow:0 24px 70px rgba(0,0,0,.7)}
 #lgEd button{background:#262a33;color:#e8eaee;border:1px solid #3a3f4a;border-radius:8px;height:32px;padding:0 10px;font:600 13px system-ui,sans-serif;cursor:pointer}#lgEd button:hover:not(:disabled){border-color:#ffd27a}#lgEd button:disabled{opacity:.4;cursor:default}
@@ -1897,7 +1898,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.164.0';
+const VERSION='2.165.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -7477,10 +7478,11 @@ const LOGO=(function(){
   const svg=b=>`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' width='512' height='512'>${b}</svg>`;
   const url=b=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg(b));
   // il simbolo diventa una foto PNG del progetto; se è già nel progetto si riusa
-  const MC='I miei loghi',list=c=>c===MC?LOGOED.mine().map(o=>[o.name,LOGOED.body(o.doc),o]):L[c]||[];
-  async function file(cat,n,b,o){const key=o?'mine/'+o.id+'/'+o.rev:cat+'/'+n,old=media.find(m=>m.logo===key&&m.file);if(old)return old;
-    const im=new Image();im.src=url(b);await im.decode();const cv=document.createElement('canvas');cv.width=cv.height=512;cv.getContext('2d').drawImage(im,0,0,512,512);
-    const bl=await new Promise(r=>cv.toBlob(r,'image/png'));const f=new File([bl],'Logo '+n.replace(/[’']/g,' ')+'.png',{type:'image/png'});
+  const MC='I miei loghi',list=c=>c===MC?LOGOED.mine().map(o=>[o.name,LOGOED.bodyOf(o),o]):L[c]||[];
+  async function file(cat,n,b,o){const key=o?'mine/'+o.id+'/'+o.rev:cat+'/'+n,old=media.find(m=>m.logo===key&&m.file);if(old)return old;let bl;
+    if(o&&o.png)bl=await (await fetch(o.png)).blob();   // logo di ArnoImpact: il PNG così com'è
+    else{const im=new Image();im.src=url(b);await im.decode();const cv=document.createElement('canvas');cv.width=cv.height=512;cv.getContext('2d').drawImage(im,0,0,512,512);
+    bl=await new Promise(r=>cv.toBlob(r,'image/png'));}const f=new File([bl],'Logo '+n.replace(/[’']/g,' ')+'.png',{type:'image/png'});
     const it={mid:++uid,type:'img',file:f,url:URL.createObjectURL(f),name:f.name,dur:0,w:0,h:0,thumb:'',size:f.size,fkey:'f'+Date.now()+'-'+Math.random().toString(36).slice(2,8),logo:key};
     await loadImage(it);media.push(it);copyQ.push(it);runCopies();return it;}
   async function add(cat,i,at,k0){const q=list(cat)[i];if(!q)return;const [n,b,o]=q;if(!items.length&&!MAC4){fileSay('Prima metti almeno una clip nella traccia principale.',true);return;}if(exporting)return;const t0=at==null?playT:at;
@@ -7502,8 +7504,16 @@ const LOGO=(function(){
       if(ld){const o=LOGOED.mine()[+ld.dataset.ld];if(!o)return;if(!ld.classList.contains('sure')){P.querySelectorAll('.sure').forEach(x=>{x.classList.remove('sure');x.textContent='✕';});ld.classList.add('sure');ld.textContent='Togli?';return;}LOGOED.del(o.id).then(fill);return;}
       if(t){cat=t.dataset.lc;fill();return;}if(g)add(cat,+g.dataset.li);});
     document.addEventListener('pointerdown',e=>{if(P&&!P.hidden&&!P.contains(e.target)&&!e.target.closest('[data-logo]'))P.hidden=true;},true);}
-  function fill(){if(!P)return;const C=[MC,...Object.keys(L)],my=cat===MC,LL=list(cat);P.innerHTML='<div class="lgh"><b>Loghi e simboli</b><span>clic: al segno rosso · oppure trascinalo nella timeline</span><button type="button" class="mk" data-lmk title="Crea un logo tuo">✎ Crea logo</button><button type="button" data-lx aria-label="Chiudi">✕</button></div><div class="lgc">'+C.map(k=>'<button type="button" data-lc="'+k+'" class="'+(k===cat?'on':'')+(k===MC?' my':'')+'">'+(k===MC?'★ ':'')+k+'</button>').join('')+'</div><div class="lgg">'+(my&&!LL.length?'<p class="lge">Qui trovi i loghi che crei con «✎ Crea logo». Valgono per tutti i progetti.</p>':'')+LL.map(([n,b],i)=>'<button type="button" data-li="'+i+'" title="'+n.replace(/"/g,'&quot;')+'"><img alt="" src="'+url(b)+'"><span>'+n.replace(/</g,'&lt;')+'</span>'+(my?'<i class="lgx"><b data-le="'+i+'" title="Modifica">✎</b><b data-ld="'+i+'" title="Togli dalla libreria">✕</b></i>':'')+'</button>').join('')+'</div>';}
-  function mk(o){LOGOED.open(o,async(sv,andPut)=>{cat=MC;await LOGOED.load();fill();if(andPut){const i=LOGOED.mine().findIndex(x=>x.id===sv.id);if(i>=0)add(MC,i);}});}
+  function fill(){if(!P)return;const C=[MC,...Object.keys(L)],my=cat===MC,LL=list(cat);P.innerHTML='<div class="lgh"><b>Loghi e simboli</b><span>clic: al segno rosso · oppure trascinalo nella timeline</span><button type="button" class="mk" data-lmk title="Apre ArnoImpact per creare un logo tuo">✎ Crea logo</button><button type="button" data-lx aria-label="Chiudi">✕</button></div><div class="lgc">'+C.map(k=>'<button type="button" data-lc="'+k+'" class="'+(k===cat?'on':'')+(k===MC?' my':'')+'">'+(k===MC?'★ ':'')+k+'</button>').join('')+'</div><div class="lgg">'+(my&&!LL.length?'<p class="lge">Qui trovi i loghi che crei con «✎ Crea logo». Valgono per tutti i progetti.</p>':'')+LL.map(([n,b],i)=>'<button type="button" data-li="'+i+'" title="'+n.replace(/"/g,'&quot;')+'"><img alt="" src="'+url(b)+'"><span>'+n.replace(/</g,'&lt;')+'</span>'+(my?'<i class="lgx"><b data-le="'+i+'" title="Modifica">✎</b><b data-ld="'+i+'" title="Togli dalla libreria">✕</b></i>':'')+'</button>').join('')+'</div>';}
+  function mk(o){if(o&&o.doc){LOGOED.open(o,async(sv,andPut)=>{cat=MC;await LOGOED.load();fill();if(andPut){const i=LOGOED.mine().findIndex(x=>x.id===sv.id);if(i>=0)add(MC,i);}});return;}aiOpen(o);}
+  /* ArnoImpact dentro ARNOCUT: si apre a tutto schermo; «Metti in ARNOCUT» salva il logo in «I miei loghi» e lo mette al segno rosso */
+  let AI=null;function aiOpen(o){if(!AI){AI=document.createElement('div');AI.id='aiBox';document.body.appendChild(AI);}
+    AI.innerHTML='<iframe title="ArnoImpact" src="arnoimpact.html?arnocut=1'+(o&&o.pid?'&apri='+encodeURIComponent(o.pid):'')+'&v='+VERSION+'"></iframe>';AI.hidden=false;document.documentElement.classList.add('aiOn');}
+  function aiClose(){if(AI){AI.hidden=true;AI.innerHTML='';}document.documentElement.classList.remove('aiOn');}
+  window.arnoImpactClose=aiClose;
+  window.arnoImpactLogo=async({name,png,w,h,pid})=>{await LOGOED.load();const old=pid&&LOGOED.mine().find(x=>x.pid===pid);
+    const o={id:old?old.id:'A'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:String(name||'Logo').slice(0,50),png,w,h,pid,rev:Date.now(),ts:old?old.ts:Date.now()};
+    await LOGOED.save(o);aiClose();cat=MC;if(P&&!P.hidden)fill();const i=LOGOED.mine().findIndex(x=>x.id===o.id);fileSay('Logo «'+o.name+'» salvato in «I miei loghi».');if(i>=0)add(MC,i);};
   let lb=null;function open(btn){if(!P)build();if(!P.hidden&&lb===btn){P.hidden=true;return;}lb=btn;fill();P.hidden=false;place();LOGOED.load().then(()=>{if(cat===MC)fill();});}
   /* in Timeline la finestra copre esattamente l'area del mixer audio; altrove si apre sotto il pulsante */
   function place(){if(!P||P.hidden||!lb)return;const mx=$('mixer');let r=mx&&lb.id==='vlgBtn'?mx.getBoundingClientRect():null;if(r){const a=[$('vfl'),$('vcr')].filter(e=>e&&e.offsetWidth).map(e=>e.getBoundingClientRect().left);if(a.length){const l=Math.min(...a);r={left:l,top:r.top,width:r.right-l,height:r.height};}}if(r&&r.width>60&&r.height>60){P.classList.add('onmx');P.style.left=r.left+'px';P.style.top=r.top+'px';P.style.width=Math.min(r.width,innerWidth-r.left-6)+'px';P.style.height=r.height+'px';P.style.maxHeight='none';return;}
@@ -7640,7 +7650,8 @@ const LOGOED=(function(){
   function close(){if(W)W.hidden=true;cur=null;pick=false;}
   async function save(andPut){if(!doc.length)return;const n=(name||'').trim()||'Logo '+(MINE.length+1);const o={id:editId||'L'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:n,doc:JSON.parse(JSON.stringify(doc)),rev:Date.now(),ts:(MINE.find(m=>m.id===editId)||{}).ts||Date.now()};
     try{await put(o);}catch(e){fileSay('Non sono riuscito a salvare il logo: '+(e&&e.message||e),true);return;}editId=o.id;name=n;W.querySelector('.lgn').value=n;fileSay('Logo «'+n+'» salvato in «I miei loghi».');if(onSaved)onSaved(o,andPut);if(andPut)close();}
-  return {open,load,del,body,mine:()=>MINE};})();
+  const bodyOf=o=>{if(!o.png)return body(o.doc||[]);const w=o.w||512,h=o.h||512,k=480/Math.max(w,h),W=w*k,H=h*k;return `<image href='${o.png}' x='${((512-W)/2).toFixed(1)}' y='${((512-H)/2).toFixed(1)}' width='${W.toFixed(1)}' height='${H.toFixed(1)}'/>`;};
+  return {open,load,del,body,bodyOf,save:put,mine:()=>MINE};})();
 
 /* Mac, Timeline: pulsante «Loghi» accanto all'Inquadratura, apre la libreria */
 (function(){if(!/[?&]mac=1/.test(location.search))return;const mb=$('mirrorBox'),cr=$('vcr');if(!mb||!cr)return;const b=document.createElement('button');b.type='button';b.id='vlgBtn';b.dataset.logo='1';b.title='Libreria di loghi e simboli';b.innerHTML='<i>🏷</i><span>LOGHI</span>';cr.after(b);
