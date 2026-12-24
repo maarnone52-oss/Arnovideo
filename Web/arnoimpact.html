@@ -293,6 +293,7 @@ function path(c,t,w,h,q){const X=w/2,Y=h/2,pg=a=>{a.forEach((p,i)=>c[i?'lineTo':
  c.beginPath();
  if(t==='circle')c.ellipse(0,0,X,Y,0,0,7);else if(t==='anello'){c.ellipse(0,0,X,Y,0,0,7);c.closePath();c.moveTo(X*.72,0);c.ellipse(0,0,X*.72,Y*.72,0,0,Math.PI*2,true);}
  else if(t==='tondo')rr(c,-X,-Y,w,h,Math.min(w,h)*(q===undefined?.22:q));
+ else if(typeof t==='string'&&t.startsWith('poly:'))pg(t.slice(5).split(';').map(p=>p.split(',').map(Number)));   // forme libere (fondini news di ARNOCUT)
  else if(t==='tri')pg([[0,-1],[1,1],[-1,1]]);else if(t==='star')st(5,.42);else if(t==='burst')st(14,.76);
  else if(t==='hex')pg([[-.5,-1],[.5,-1],[1,0],[.5,1],[-.5,1],[-1,0]]);
  else if(t==='ribbon')pg([[-1,-1],[1,-1],[.84,0],[1,1],[-1,1],[-.84,0]]);
@@ -633,15 +634,19 @@ const ridim=()=>{const a=CW;misura();if(doc){if(a!==CW)adatta();else draw();}};
 if(window.ResizeObserver)new ResizeObserver(ridim).observe($('cen'));else window.addEventListener('resize',ridim);
 window.addEventListener('pagehide',()=>{archivia();});
 /* ---------- dentro ARNOCUT: «Metti in ARNOCUT» manda il logo (PNG trasparente, ritagliato al contenuto) alla libreria «I miei loghi» ---------- */
-const QS=new URLSearchParams(location.search),EMB=QS.has('arnocut')&&window.parent!==window&&!!window.parent.arnoImpactLogo;
+const QS=new URLSearchParams(location.search),EMB=QS.has('arnocut')&&window.parent!==window&&!!window.parent.arnoImpactLogo,FONDO=EMB&&QS.has('fondo')&&!!window.parent.arnoImpactFondo;
 if(EMB){document.documentElement.classList.add('emb');const t=$('top'),e=t.querySelector('[data-a=esp]');
  e.insertAdjacentHTML('beforebegin','<button data-a="arnoP" class="oro" title="Salva il logo in «I miei loghi» di ARNOCUT e lo mette sul video al segno rosso">↩ Metti in ARNOCUT</button>');e.classList.remove('oro');
  t.insertAdjacentHTML('beforeend','<button data-a="arnoX" title="Torna ad ARNOCUT senza mettere il logo" aria-label="Chiudi">✕</button>');
  CMD.arnoX=()=>{archivia();window.parent.arnoImpactClose();};
- CMD.arnoP=async()=>{if(!doc||!doc.els.length){say('Il lavoro è vuoto: aggiungi almeno un oggetto.');return;}const b=t.querySelector('[data-a=arnoP]');b.disabled=true;
+ if(FONDO){const b0=t.querySelector('[data-a=arnoP]');b0.textContent='↩ Rimetti nel titolo';b0.title='Il fondino ritoccato torna nel titolo di ARNOCUT; le scritte restano da scrivere in ARNOCUT';}
+ CMD.arnoP=async()=>{if(FONDO){const b=t.querySelector('[data-a=arnoP]');b.disabled=true;try{await archivia();const all=doc.els;doc.els=all.filter(e=>!e.arnoTx);let c;try{c=rendi(1,{});}finally{doc.els=all;}
+   const tl=all.filter(e=>e.arnoTx).map(e=>({role:e.arnoTx,x:e.x,y:e.y,fs:e.fs*(e.sy||1),sx:(e.sx||1)/(e.sy||1),f:e.font||0,b:!!e.b,fill:e.fill,up:!!e.arnoUp,sd:e.sd>0?1:0,text:e.text}));
+   await window.parent.arnoImpactFondo({png:c.toDataURL('image/png'),w:c.width,h:c.height,tl,pid});}catch(x){console.error(x);say('Non sono riuscito a rimandare il fondino ad ARNOCUT.');}b.disabled=false;return;}
+  if(!doc||!doc.els.length){say('Il lavoro è vuoto: aggiungi almeno un oggetto.');return;}const b=t.querySelector('[data-a=arnoP]');b.disabled=true;
   try{await archivia();const k=Math.min(1,2048/Math.max(doc.w,doc.h));let c=contenuto(rendi(k,{}));const m=Math.max(c.width,c.height);if(m>1024){const z=1024/m,o=mk(c.width*z,c.height*z);o.getContext('2d').drawImage(c,0,0,o.width,o.height);c=o;}
    await window.parent.arnoImpactLogo({name:(doc.nome||'Logo').trim()||'Logo',png:c.toDataURL('image/png'),w:c.width,h:c.height,pid:pid});}catch(x){console.error(x);say('Non sono riuscito a mandare il logo ad ARNOCUT.');}b.disabled=false;};}
 (async()=>{misura();galleria();let o=null;
- if(EMB){const a=QS.get('apri');if(a)try{o=await tx('readonly',s=>s.get(a));}catch(e){}if(o)await apri(o,o.id);else{crea('logo');doc.nome='Logo';$('nome').value='Logo';}return;}
+ if(EMB){const a=QS.get('apri');if(a)try{o=await tx('readonly',s=>s.get(a));}catch(e){}if(o)await apri(o,o.id);else{crea('logo');doc.nome='Logo';$('nome').value='Logo';}if(FONDO)setTimeout(()=>say('Ritocca forme e colori o aggiungi un logo. Le scritte servono solo a vedere dove andrà il testo: puoi spostarle, ma il testo vero si scrive in ARNOCUT.'),400);return;}
  try{const l=localStorage.getItem('arnophoto-ultimo');if(l)o=await tx('readonly',s=>s.get(l));}catch(e){}if(o)await apri(o,o.id);else esempio();})();
 </script></body></html>
