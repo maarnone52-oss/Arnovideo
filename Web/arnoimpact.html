@@ -640,9 +640,12 @@ if(EMB){document.documentElement.classList.add('emb');const t=$('top'),e=t.query
  t.insertAdjacentHTML('beforeend','<button data-a="arnoX" title="Torna ad ARNOCUT senza mettere il logo" aria-label="Chiudi">✕</button>');
  CMD.arnoX=()=>{archivia();window.parent.arnoImpactClose();};
  if(FONDO){const b0=t.querySelector('[data-a=arnoP]');b0.textContent='↩ Rimetti nel titolo';b0.title='Il fondino ritoccato torna nel titolo di ARNOCUT; le scritte restano da scrivere in ARNOCUT';}
- CMD.arnoP=async()=>{if(FONDO){const b=t.querySelector('[data-a=arnoP]');b.disabled=true;try{await archivia();const all=doc.els;doc.els=all.filter(e=>!e.arnoTx);let c;try{c=rendi(1,{});}finally{doc.els=all;}
+ CMD.arnoP=async()=>{if(FONDO){const b=t.querySelector('[data-a=arnoP]');b.disabled=true;try{await archivia();const all=doc.els,ly=[];doc.els=all.filter(e=>!e.arnoTx);let c;try{c=rendi(1,{});
+    // ogni oggetto anche da solo, ritagliato: così ARNOCUT può animare il fondino pezzo per pezzo (logo compreso)
+    for(const e of all.filter(e=>!e.arnoTx)){doc.els=[e];const q=rendi(1,{}),w=q.width,h=q.height,d=q.getContext('2d').getImageData(0,0,w,h).data;let a=w,b=h,z=-1,t2=-1;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>3){if(x<a)a=x;if(x>z)z=x;if(y<b)b=y;if(y>t2)t2=y;}
+     if(z<a)continue;const o=mk(z-a+1,t2-b+1);o.getContext('2d').drawImage(q,-a,-b);ly.push({png:o.toDataURL('image/png'),x:a,y:b,w:o.width,h:o.height});}}finally{doc.els=all;}
    const tl=all.filter(e=>e.arnoTx).map(e=>({role:e.arnoTx,x:e.x,y:e.y,fs:e.fs*(e.sy||1),sx:(e.sx||1)/(e.sy||1),f:e.font||0,b:!!e.b,fill:e.fill,up:!!e.arnoUp,sd:e.sd>0?1:0,text:e.text}));
-   await window.parent.arnoImpactFondo({png:c.toDataURL('image/png'),w:c.width,h:c.height,tl,pid});}catch(x){console.error(x);say('Non sono riuscito a rimandare il fondino ad ARNOCUT.');}b.disabled=false;return;}
+   await window.parent.arnoImpactFondo({png:c.toDataURL('image/png'),w:c.width,h:c.height,tl,ly,pid});}catch(x){console.error(x);say('Non sono riuscito a rimandare il fondino ad ARNOCUT.');}b.disabled=false;return;}
   if(!doc||!doc.els.length){say('Il lavoro è vuoto: aggiungi almeno un oggetto.');return;}const b=t.querySelector('[data-a=arnoP]');b.disabled=true;
   try{await archivia();const k=Math.min(1,2048/Math.max(doc.w,doc.h));let c=contenuto(rendi(k,{}));const m=Math.max(c.width,c.height);if(m>1024){const z=1024/m,o=mk(c.width*z,c.height*z);o.getContext('2d').drawImage(c,0,0,o.width,o.height);c=o;}
    await window.parent.arnoImpactLogo({name:(doc.nome||'Logo').trim()||'Logo',png:c.toDataURL('image/png'),w:c.width,h:c.height,pid:pid});}catch(x){console.error(x);say('Non sono riuscito a mandare il logo ad ARNOCUT.');}b.disabled=false;};}
