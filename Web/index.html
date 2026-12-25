@@ -908,7 +908,7 @@ html.pag #ttRack{padding:8px!important;gap:8px;position:relative;overflow:hidden
 #ttBar::before{content:"";position:absolute;left:0;right:0;top:57px;bottom:0;background:linear-gradient(#0b0c0e,#121418);border-top:1px solid #2a2d33}
 #ttRack.side #ttBar{height:90px}#ttRul{position:absolute;left:0;top:58px;width:100%;height:30px;pointer-events:none;z-index:1}#ttIn{position:absolute;left:0;top:0;height:57px;will-change:transform}
 html.pag #ttBar .roll{top:0;bottom:0}#ttSeg{position:absolute;inset:0 18px}#ttSeg>*{position:absolute;pointer-events:none;box-sizing:border-box}
-#ttSeg u{top:0;bottom:0;width:1px;background:#343941}#ttSeg s{left:-16px;right:-16px;text-decoration:none;font:600 8.5px/1 system-ui,sans-serif;color:#7d8696;padding:2px 0 0 2px;border-top:1px solid rgba(255,255,255,.05)}html.mac #ttBar{height:118px}html.mac #ttBar::before{top:79px}html.mac #ttRul{top:80px}html.mac #ttIn{height:79px}
+#ttSeg u{top:0;bottom:0;width:1px;background:#343941}#ttSeg s{left:-16px;right:-16px;text-decoration:none;font:600 8.5px/1 system-ui,sans-serif;color:#7d8696;padding:2px 0 0 2px;border-top:1px solid rgba(255,255,255,.05)}html.mac #ttBar,html.mac #ttRack.side #ttBar{height:198px}html.mac #ttBar::before{top:159px}html.mac #ttRul{top:160px}html.mac #ttIn{height:159px}html.mac #ttSeg b{font-size:13px;line-height:30px}html.mac #ttSeg s{font-size:11px}html.mac #ttR>#jogRow{margin:6px 0 0;flex:none!important}
 #ttSeg b{top:6px;bottom:7px;border-radius:5px;background:#5b4a86;border:1px solid #b47cff;color:#fff;font:600 10px/16px Helvetica,Arial,sans-serif;padding:0 4px;overflow:hidden;white-space:nowrap}
 #ttSeg b.on{background:#ffb21e;border-color:#fff;color:#1b1305;z-index:1}
 #ttSeg b{overflow:visible}#ttSeg b span{display:block;overflow:hidden}#ttSeg b.on{padding:0 5px;border-radius:0}#ttSeg b i{position:absolute;top:-1px;bottom:-1px;width:9px;box-sizing:border-box;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}#ttSeg b i::after{content:"";position:absolute;left:50%;top:28%;bottom:28%;width:1.5px;margin-left:-.75px;background:#8a5a00}#ttSeg b i.l{left:-9px;border-radius:5px 0 0 5px}#ttSeg b i.r{right:-9px;border-radius:0 5px 5px 0}#ttBar.su .roll{cursor:inherit!important}
@@ -1902,7 +1902,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.177.0';
+const VERSION='2.178.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -3995,7 +3995,7 @@ if(PAG)(function(){
   function fit(){if(root.classList.contains('hdm')){const o=items.length?outSize():{w:16,h:9},W=innerWidth,Q=innerHeight,h=Math.min(Q,W*o.h/o.w);key='';root.style.setProperty('--sw',Math.round(h*o.w/o.h)+'px');root.style.setProperty('--sh',Math.round(h)+'px');return;}const nh=view.clientHeight;if(!nh)return;{const nb=MACP?Math.max(34,Math.min(52,Math.floor((nh-230)/N))):nh<420?30:38;if(nb!==BH){BH=nb;root.style.setProperty('--bh',nb+'px');put(y);}}if(nh!==H){H=nh;if(!g){stop();put(-cur*H);}}if(window.arnoTit)window.arnoTit.fit();
     const rk=$('pgT').querySelector('.rack'),W=rk.clientWidth-16,o=items.length?outSize():{w:16,h:9},ar=o.w/o.h,cs=getComputedStyle($('pgT'));
     const free=H-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-14,wide=W>H*1.05;root.classList.toggle('wide',wide);
-    {const j=$('jogRow');if(j.dataset.tt){}else if(wide){if(j.parentNode!==ctl)document.querySelector('.vrow').after(j);}else if(j.previousElementSibling!==tw)tw.after(j);const k=$('rkB');if(k&&j.nextElementSibling!==k)j.after(k);const f=$('fnBtn');if(f&&k.nextElementSibling!==f)k.after(f);const q=$('trBtn');if(q&&f.nextElementSibling!==q)f.after(q);const z=$('spBtn');if(z&&q.nextElementSibling!==z)q.after(z);if(trS.el||fnEl)requestAnimationFrame(libFit);}   // in verticale la rotella sta sotto la timeline, in orizzontale accanto al video
+    {const j=$('jogRow');if(j.dataset.tt){}else if(wide){if(j.parentNode!==ctl)document.querySelector('.vrow').after(j);}else if(j.previousElementSibling!==tw)tw.after(j);if(!j.dataset.tt){const k=$('rkB');if(k&&j.nextElementSibling!==k)j.after(k);const f=$('fnBtn');if(f&&k.nextElementSibling!==f)k.after(f);const q=$('trBtn');if(q&&f.nextElementSibling!==q)f.after(q);const z=$('spBtn');if(z&&q.nextElementSibling!==z)q.after(z);}if(trS.el||fnEl)requestAnimationFrame(libFit);}   // in verticale la rotella sta sotto la timeline, in orizzontale accanto al video
     const big=Math.min(W,H)>600,minCtl=wide?(W>700&&!big?330:310)+(DOCK?340:0):0;
     const mx=root.classList.contains('mixm'),fv=root.classList.contains('fxm');if(fv)root.classList.remove('fxm');if(mx)root.classList.remove('mixm');   // pagina Mix: le misure del video si prendono sempre dalla Timeline, così la finestra è la stessa
     const size=(k,c2)=>{root.classList.toggle('c2',c2);const rest=(308+trH.X)*k+$('selBar').parentNode.offsetHeight+12+(DOCK?17:0)+(root.classList.contains('nx')?18:0)+(wide?0:$('jogRow').offsetHeight+12);
@@ -8527,8 +8527,8 @@ if(PAG&&ovE)(function(){const root=document.documentElement,on=()=>root.classLis
   ['pointerup','pointercancel','lostpointercapture'].forEach(n=>scr.addEventListener(n,up));
   /* ----- barra del tempo con i titoli: stesso motore della Timeline (striscia che scorre davvero, inerzia di iOS) */
   /* iPhone: nella pagina Titoli si prende in prestito la rotella jog/shuttle della Timeline, sotto i tasti Video/Barra */
-  if(!MAC4){const home=()=>{const j=$('jogRow');return j&&j.dataset.tt;};setInterval(()=>{const j=$('jogRow'),R0=$('ttR');if(!j||!R0)return;const on=window.arnoPag&&window.arnoPag.cur==='Titoli';
-    if(on&&!j.dataset.tt){j.dataset.tt='1';R0.after(j);window.dispatchEvent(new Event('resize'));}else if(!on&&j.dataset.tt){delete j.dataset.tt;window.dispatchEvent(new Event('resize'));}},250);}
+  {setInterval(()=>{const j=$('jogRow'),R0=$('ttR');if(!j||!R0)return;const on=window.arnoPag&&window.arnoPag.cur==='Titoli';
+    if(on&&!j.dataset.tt){j.dataset.tt='1';if(MAC4)$('ttZr').after(j);else R0.after(j);window.dispatchEvent(new Event('resize'));}else if(!on&&j.dataset.tt){delete j.dataset.tt;window.dispatchEvent(new Event('resize'));}},250);}
   const PD=18,head=$('ttPos'),inn=$('ttIn'),Z=$('ttZ');let bw=0,zm=1,sx=0,hx=-1,ix='';
   /* righello del tempo sotto i titoli, come quello della timeline: si ingrandisce e scorre con la barra */
   const RU=document.createElement('canvas');RU.id='ttRul';bar.appendChild(RU);let rK='';
@@ -8593,7 +8593,7 @@ if(PAG&&ovE)(function(){const root=document.documentElement,on=()=>root.classLis
   let fk='';
   function fit(){const W=rk.clientWidth-16,H=rk.clientHeight-16,o=items.length?outSize():{w:16,h:9},ar=o.w/o.h;if(W<50||H<50)return;const side=W>H*1.05;rk.classList.toggle('side',side);let w,h;
     if(typing){const top=$('pgView').getBoundingClientRect().top+14,vh=window.visualViewport?visualViewport.height:innerHeight;h=Math.max(60,Math.min(vh-top-60-8-16,H-68));w=Math.min(W,h*ar);h=w/ar;}
-    else if(side){const nx=document.documentElement.classList.contains('nx');h=Math.min(H-90-34-16,(nx?W-356:W*.56)/ar);w=h*ar;const lw=Math.max(w,Math.min(300,W*.44));L_.style.width=Math.round(lw)+'px';}
+    else if(side){const nx=document.documentElement.classList.contains('nx');h=Math.min(H-(MAC4?$('ttBar').offsetHeight||198:90)-34-16,(nx?W-356:W*.56)/ar);w=h*ar;const lw=Math.max(w,Math.min(300,W*.44));L_.style.width=Math.round(lw)+'px';}
     else{const rest=96+34+8*3+30+34*2+50+96+8*4;h=Math.max(90,Math.min(W/ar,H-rest));w=h*ar;}
     if(typing||!side)L_.style.width='';const k=[Math.floor(w),Math.floor(h)].join();if(k!==fk){fk=k;scr.style.width=Math.floor(w)+'px';scr.style.height=Math.floor(h)+'px';}}
   /* ----- pulsanti e valori */
