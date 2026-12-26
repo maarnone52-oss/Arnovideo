@@ -1902,7 +1902,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.181.0';
+const VERSION='2.182.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -3599,12 +3599,57 @@ async function useOff(test,name){if(exporting||busy&&!playing)return 0;if(playin
 function roomAdd(k){if(!items.length&&!MAC4){setStatus('Prima metti almeno una clip nella traccia principale.',true);return;}const m=roomMedia(k);roomThumb(k);pushUndo('ambiente «'+m.name+'»');const L=ovT(-1),t=L.length?seqT(L):0,c=mkOv(m,t,0,Math.max(5,vidDur()-t));c.tk=-1;c.fx={p:{},L:[],pts:roomPts0(k)};if(ROOMS[k].alb)c.fx.alb=ALB.newAlb(ROOMS[k].alb);for(const q in ROOMS[k].p0||{})c.fx.p[q]={b:ROOMS[k].p0[q],P:[]};ovl.push(c);selOvl=c.id;selId=selMusic=null;if(ovE)ovE.bump();render();setStatus('«'+m.name+'» ora è il fondo. In Effetti muovi la camera e '+(ROOMS[k].alb?'riempi le pagine (scheda Pagine); la scheda Album lo sfoglia.':ROOMS[k].o?'colloca le immagini nel paesaggio.':'fissa i punti sulle pareti.'));}
 /* ---------- fondi: nero, tinte, sfumature e barre ----------
    Si disegnano qui, nel formato del progetto, e diventano una foto come le altre: si salvano, si allungano e si esportano allo stesso modo. */
+/* ---------- countdown da mettere in testa al montaggio: video + audio creati qui (Mac) ---------- */
+const CDS={film:'pellicola',neon:'neon',min:'minimal',led:'digitale',sep:'seppia',pop:'colori'};
+function cdDraw(g,w,h,f,t,N){const s=f.s,n=Math.max(1,N-Math.floor(t+1e-6)),fr=t-Math.floor(t+1e-6),cx=w/2,cy=h/2,R=Math.min(w,h),TAU=Math.PI*2;
+  const rnd=(i)=>{const x=Math.sin(i*12.9898+Math.floor(t*30)*78.233)*43758.5453;return x-Math.floor(x);};
+  g.save();g.globalAlpha=1;g.globalCompositeOperation='source-over';g.textAlign='center';g.textBaseline='middle';g.shadowBlur=0;
+  const txt=(v,size,font,col)=>{g.font=font.replace('S',Math.round(size)+'px');g.fillStyle=col;g.fillText(String(v),cx,cy+size*.04);};
+  if(s==='film'){const G=g.createRadialGradient(cx,cy,R*.05,cx,cy,R*.9);G.addColorStop(0,'#b9b9b9');G.addColorStop(1,'#5f5f5f');g.fillStyle=G;g.fillRect(0,0,w,h);
+    g.fillStyle='rgba(30,30,30,.55)';g.beginPath();g.moveTo(cx,cy);g.arc(cx,cy,R*.36,-Math.PI/2,-Math.PI/2+fr*TAU);g.closePath();g.fill();
+    g.strokeStyle='#f4f4f4';g.lineWidth=R*.012;g.beginPath();g.arc(cx,cy,R*.36,0,TAU);g.stroke();g.beginPath();g.arc(cx,cy,R*.29,0,TAU);g.stroke();
+    g.lineWidth=R*.006;g.beginPath();g.moveTo(0,cy);g.lineTo(w,cy);g.moveTo(cx,0);g.lineTo(cx,h);g.stroke();
+    txt(n,R*.38,'700 S Helvetica,Arial,sans-serif','#111');
+    g.fillStyle='rgba(255,255,255,.5)';for(let i=0;i<60;i++){g.fillRect(rnd(i)*w,rnd(i+99)*h,1.5+rnd(i+7)*2,1.5+rnd(i+3)*2);}
+    if(rnd(5)>.7){g.fillStyle='rgba(0,0,0,.35)';g.fillRect(rnd(6)*w,0,2,h);}}
+  else if(s==='neon'){g.fillStyle='#050816';g.fillRect(0,0,w,h);const G=g.createRadialGradient(cx,cy,0,cx,cy,R*.7);G.addColorStop(0,'rgba(40,80,200,.35)');G.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=G;g.fillRect(0,0,w,h);
+    g.lineCap='round';g.strokeStyle='rgba(80,200,255,.15)';g.lineWidth=R*.03;g.beginPath();g.arc(cx,cy,R*.33,0,TAU);g.stroke();
+    g.shadowColor='#2ee6ff';g.shadowBlur=R*.05;g.strokeStyle='#5cf2ff';g.beginPath();g.arc(cx,cy,R*.33,-Math.PI/2,-Math.PI/2+(1-fr)*TAU);g.stroke();
+    const k=1+.25*Math.max(0,1-fr*5);g.shadowColor='#ff3df0';g.shadowBlur=R*.06;txt(n,R*.32*k,'800 S Helvetica,Arial,sans-serif','#ffffff');}
+  else if(s==='min'){g.fillStyle='#f6f6f4';g.fillRect(0,0,w,h);g.globalAlpha=fr>.8?Math.max(0,(1-fr)/.2):1;txt(n,R*.5,'800 S Helvetica,Arial,sans-serif','#111');g.globalAlpha=1;
+    const p=Math.min(1,t/N);g.fillStyle='#ddd';g.fillRect(w*.2,h*.86,w*.6,R*.008);g.fillStyle='#111';g.fillRect(w*.2,h*.86,w*.6*p,R*.008);
+    g.fillStyle='#888';g.font=Math.round(R*.035)+'px Helvetica,Arial,sans-serif';g.fillText('si comincia',cx,h*.8);}
+  else if(s==='led'){g.fillStyle='#000';g.fillRect(0,0,w,h);const v='00:00:'+String(n).padStart(2,'0');g.font='700 '+Math.round(R*.2)+'px Menlo,"SF Mono",monospace';g.fillStyle='rgba(255,40,40,.12)';g.fillText('88:88:88',cx,cy);
+    g.shadowColor='#ff2020';g.shadowBlur=R*.04;g.fillStyle='#ff3b30';g.fillText(v,cx,cy);g.shadowBlur=0;
+    for(let i=0;i<10;i++){const on=i<Math.round((1-fr)*10);g.fillStyle=on?'#ff3b30':'rgba(255,60,60,.15)';g.fillRect(cx-R*.32+i*R*.066,cy+R*.2,R*.05,R*.02);}
+    if(fr<.5){g.fillStyle='#ff3b30';g.beginPath();g.arc(w*.08,h*.1,R*.018,0,TAU);g.fill();g.font='700 '+Math.round(R*.03)+'px Menlo,monospace';g.textAlign='left';g.fillText('REC',w*.08+R*.03,h*.1);}}
+  else if(s==='sep'){const fl=.92+.08*rnd(1),G=g.createRadialGradient(cx,cy,R*.1,cx,cy,R*.95);G.addColorStop(0,'rgb('+[214,186,140].map(v=>Math.round(v*fl))+')');G.addColorStop(1,'rgb('+[70,48,26].map(v=>Math.round(v*fl))+')');g.fillStyle=G;g.fillRect(0,0,w,h);
+    g.strokeStyle='rgba(60,38,18,.8)';g.lineWidth=R*.01;g.beginPath();g.arc(cx,cy,R*.34,0,TAU);g.stroke();g.lineWidth=R*.004;g.beginPath();g.arc(cx,cy,R*.27,0,TAU);g.stroke();
+    txt(n,R*.36,'700 S Georgia,"Times New Roman",serif','rgba(50,30,12,.9)');
+    g.strokeStyle='rgba(40,25,10,.35)';g.lineWidth=1.2;for(let i=0;i<3;i++){if(rnd(i+20)>.5){const x=rnd(i+30)*w;g.beginPath();g.moveTo(x,0);g.lineTo(x+(rnd(i+40)-.5)*20,h);g.stroke();}}
+    g.fillStyle='rgba(30,18,6,.35)';for(let i=0;i<25;i++)g.fillRect(rnd(i+50)*w,rnd(i+80)*h,2,2);}
+  else{const C=['#ff3b5c','#ffb21e','#2ed573','#1e90ff','#a55eea','#ff6b81','#00d2d3','#ffa502','#5352ed','#ff4757'];g.fillStyle=C[n%C.length];g.fillRect(0,0,w,h);
+    g.save();g.translate(cx,cy);g.rotate(t*.6);g.fillStyle='rgba(255,255,255,.14)';for(let i=0;i<12;i++){g.rotate(TAU/12);g.beginPath();g.moveTo(0,0);g.lineTo(R,-R*.12);g.lineTo(R,R*.12);g.closePath();g.fill();}g.restore();
+    const k=fr<.15?1.6-fr/.15*.6:1;g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=R*.03;g.shadowOffsetY=R*.012;txt(n,R*.42*k,'900 S Helvetica,Arial,sans-serif','#fff');}
+  g.restore();}
+// il suono: un bip all'inizio di ogni numero, l'ultimo diverso
+function cdSound(s,N,sr){const L=new Float32Array(Math.round(N*sr)),add=(at,dur,fq,vol,sq)=>{const a=Math.round(at*sr),n=Math.round(dur*sr);for(let i=0;i<n&&a+i<L.length;i++){const e=Math.min(1,i/(.004*sr),(n-i)/(.012*sr)),p=2*Math.PI*fq*i/sr;L[a+i]+=vol*e*(sq?Math.sign(Math.sin(p))*.6:Math.sin(p));}};
+  for(let k=0;k<N;k++){const last=k===N-1;
+    if(s==='film')add(k,last?.4:.08,1000,.5);
+    else if(s==='neon')add(k,last?.5:.12,last?1760:880,.45);
+    else if(s==='min')add(k,last?.45:.02,last?660:2200,last?.4:.5);
+    else if(s==='led')add(k,last?.4:.09,last?1600:1200,.3,true);
+    else if(s==='sep')add(k,last?.4:.1,1000,.45);
+    else add(k,last?.5:.14,last?1320:520+(N-1-k)*70,.45);}
+  if(s==='sep'||s==='film'){let z=0;for(let i=0;i<L.length;i++){z=z*.97+(Math.random()-.5)*.03;L[i]+=z*(s==='sep'?.6:.3);if(Math.random()<.00004)L[i]+=.25;}}
+  return [L,L.slice()];}
 const FND={Tinta:[['nero','#000000'],['bianco','#ffffff'],['grigio','#808080'],['grigio scuro','#26282c'],['rosso','#c4161c'],['arancio','#f07818'],['giallo','#f5c518'],['verde','#1f8a4c'],['verde chroma','#00b140'],['azzurro','#2aa5dc'],['blu','#1450b4'],['blu notte','#0b1a3c'],['viola','#6a35b0'],['rosa','#e0559a'],['marrone','#6b4226'],['crema','#efe4cd']].map(([n,a])=>({n,k:'t',a})),
   Sfumati:[['notte','v','#22407c','#05070f'],['cielo','v','#2f7fd0','#cfe6f7'],['tramonto','v','#2b1d52','#f4803a'],['alba','v','#f7c6a0','#7fa6d8'],['oro','d','#f8d36b','#a8650c'],['mare','d','#0c3c66','#22b3a6'],['bosco','d','#0f2d1c','#5d9b4a'],['viola e rosa','d','#4a1f8f','#ee5d93'],['rosso e nero','d','#b5121b','#12040a'],['grigio','v','#5a5f68','#16181c'],['luce al centro','r','#5b82c8','#0a1022'],['studio chiaro','r','#ffffff','#aeb4bd']].map(([n,k,a,b])=>({n,k,a,b})),
-  Barre:[{n:'barre colore',k:'b1'},{n:'barre SMPTE',k:'b2'},{n:'scala di grigi',k:'b3'}]};
+  Barre:[{n:'barre colore',k:'b1'},{n:'barre SMPTE',k:'b2'},{n:'scala di grigi',k:'b3'}],
+  Countdown:Object.entries(CDS).map(([s,n])=>({n,k:'cd',s}))};
 const FNK={t:'Tinta',v:'Sfumato dall’alto in basso',o:'Sfumato da sinistra a destra',d:'Sfumato in diagonale',r:'Sfumato dal centro'};
 const fnS={s:FND.Tinta[0],a:'#1450b4',b:'#0a0f1e',k:'v',dur:5};
-function fnDraw(g,w,h,f){const R=(c,x,y,X,Y)=>{g.fillStyle=c;g.fillRect(Math.round(x*w),Math.round(y*h),Math.round(X*w)-Math.round(x*w),Math.round(Y*h)-Math.round(y*h));},row=(L,y,Y)=>L.forEach((c,i)=>R(c,i/L.length,y,(i+1)/L.length,Y));
+function fnDraw(g,w,h,f){if(f.k==='cd'){cdDraw(g,w,h,f,.3,5);return;}const R=(c,x,y,X,Y)=>{g.fillStyle=c;g.fillRect(Math.round(x*w),Math.round(y*h),Math.round(X*w)-Math.round(x*w),Math.round(Y*h)-Math.round(y*h));},row=(L,y,Y)=>L.forEach((c,i)=>R(c,i/L.length,y,(i+1)/L.length,Y));
   if(f.k==='t'){R(f.a,0,0,1,1);return;}
   if(f.k==='b1'){row(['#ffffff','#bfbf00','#00bfbf','#00bf00','#bf00bf','#bf0000','#0000bf','#000000'],0,1);return;}
   if(f.k==='b2'){row(['#bfbfbf','#bfbf00','#00bfbf','#00bf00','#bf00bf','#bf0000','#0000bf'],0,2/3);row(['#0000bf','#131313','#bf00bf','#131313','#00bfbf','#131313','#bfbfbf'],2/3,3/4);const u=5/28;[['#00214c',0,u],['#ffffff',u,2*u],['#32006a',2*u,3*u],['#131313',3*u,5/7],['#090909',5/7,5/7+1/21],['#131313',5/7+1/21,5/7+2/21],['#1d1d1d',5/7+2/21,6/7],['#131313',6/7,1]].forEach(([c,a,b])=>R(c,a,3/4,b,1));return;}
@@ -3614,8 +3659,11 @@ const fnPic=(f,w,h)=>{const c=document.createElement('canvas');c.width=w;c.heigh
 // nero per riempire il posto lasciato dalle clip portate sopra; i neri vicini diventano uno. Resta anche in fondo: così jog, shuttle e i comandi di navigazione hanno sempre la Master track sotto
 async function neroMedia(){const [m,nw]=await fnMedia({n:'nero',k:'t',a:'#000000'});if(nw){media.push(m);copyQ.push(m);runCopies();}return m;}
 function neroTidy(){for(let i=items.length-1;i>0;i--){const a=items[i-1],b=items[i];if(a._fill&&b._fill&&!(b.xf>0)){a.dur=Math.round((a.dur+b.dur)*FPS)/FPS;items.splice(i,1);}}items.forEach(c=>{delete c._fill;});}
-async function fnMedia(f){const o=items.length?outSize():{w:1920,h:1080},k=1920/Math.max(o.w,o.h),w=Math.round(o.w*k/2)*2,h=Math.round(o.h*k/2)*2,name='Fondo '+f.n+'.png',old=media.find(m=>m.type==='img'&&m.name===name&&m.w===w&&m.h===h);if(old)return [old,false];
+async function fnMedia(f){if(f.k==='cd')return cdMedia(f);const o=items.length?outSize():{w:1920,h:1080},k=1920/Math.max(o.w,o.h),w=Math.round(o.w*k/2)*2,h=Math.round(o.h*k/2)*2,name='Fondo '+f.n+'.png',old=media.find(m=>m.type==='img'&&m.name===name&&m.w===w&&m.h===h);if(old)return [old,false];
   const b=await new Promise((ok,no)=>fnPic(f,w,h).toBlob(b=>b?ok(b):no(new Error('disegno non riuscito')),'image/png')),file=new File([b],name,{type:'image/png'}),it={mid:++uid,type:'img',file,url:URL.createObjectURL(file),name,dur:0,w:0,h:0,thumb:'',size:file.size,fkey:'f'+Date.now()+'-'+Math.random().toString(36).slice(2,8)};await loadImage(it);return [it,true];}
+async function cdMedia(f){const N=Math.max(1,Math.round(fnS.dur)),o=items.length?outSize():{w:1920,h:1080},k=1920/Math.max(o.w,o.h),w=Math.round(o.w*k/2)*2,h=Math.round(o.h*k/2)*2,name='Fondo countdown '+f.n+' '+N+' s.mp4',old=media.find(m=>m.type==='vid'&&m.name===name&&m.w===w&&m.h===h);if(old)return [old,false];
+  if(!xpt||!xpt.clip)throw new Error('qui non si possono creare video');setStatus('Creo il countdown «'+f.n+'» da '+N+' secondi…');
+  const b=await xpt.clip((g,W,H,t)=>cdDraw(g,W,H,f,t,N),N,w,h,30,cdSound(f.s,N,48000)),file=new File([b],name,{type:'video/mp4'}),it={mid:++uid,type:'vid',file,url:URL.createObjectURL(file),name,dur:0,w:0,h:0,thumb:'',size:file.size,fkey:'f'+Date.now()+'-'+Math.random().toString(36).slice(2,8)};await loadVideo(it);return [it,true];}
 // tk null = traccia del montaggio, altrimenti traccia sopra. tl: dalla Timeline si mette vicino al segno rosso, dalla pagina File in coda
 const isFondo=c=>c.type==='img'&&/^Fondo .*\.png$/.test(c.media.name);
 let fnBusy=false;async function fnAdd(tk,tl,pos){if(busy&&!playing||exporting||fnBusy)return;if(tk!=null&&!items.length&&!MAC4){setStatus('Prima metti almeno una clip nella traccia principale.',true);return;}
@@ -3623,7 +3671,7 @@ let fnBusy=false;async function fnAdd(tk,tl,pos){if(busy&&!playing||exporting||f
     if(pos&&pos.rep){const o=pos.rep,i=items.indexOf(o);if(i>=0){const c=mkClip(m,o.dur,0,o.vol,o.ain,o.aout,o.fin,o.fout);c.xf=o.xf||0;c.tz=o.tz||'';c.look=o.look;VK.forEach(k=>{if(o[k]!=null)c[k]=o[k];});items[i]=c;selId=c.id;selMusic=selOvl=null;t=startOf(i)+xfOf(i);}else{const q={};OVK.forEach(k=>q[k]=o[k]);const c=mkOv(m,o.start,0,o.dur,q);ovl[ovl.indexOf(o)]=c;selOvl=c.id;selId=selMusic=null;if(ovE)ovE.bump();t=c.start+ovR(c)[0];}say='al posto di quello di prima';}
     else if(tk==null){let at=items.length;if(pos)at=Math.min(pos.at,at);else if(tl){let q=1e9;for(let i=0;i<=items.length;i++){const d=Math.abs((i<items.length?startOf(i):vidDur())-T);if(d<q-1e-6){q=d;at=i;}}}const c=mkClip(m,qF(fnS.dur));items.splice(at,0,c);selId=c.id;selMusic=selOvl=null;t=startOf(at);say=at===items.length-1?'in coda al montaggio':at?'tra la clip '+at+' e la '+(at+2):'all’inizio del montaggio';}
     else{const c=mkOv(m,0,0,qF(fnS.dur));c.tk=tk;c.start=t=pos?freeT(ovT(tk),pos.t,c.dur):tl?freeT(ovT(tk),T,c.dur):ovSeq(tk);ovl.push(c);selOvl=c.id;selId=selMusic=null;if(ovE)ovE.bump();say='nella traccia overlay '+OVL(tk)+' a '+fmtT(t);}
-    render();if(tl)showFrame(t);setStatus('Fondo «'+f.n+'» messo '+say+'.');if(nw)runCopies();}
+    render();if(tl)showFrame(t);setStatus((f.k==='cd'?'Countdown «':'Fondo «')+f.n+'» messo '+say+'.');if(nw)runCopies();}
   catch(e){setStatus('Non riesco a creare il fondo: '+e.message,true);}finally{fnBusy=false;}}
 // i fondi che adesso sono nella timeline, con il pulsante per toglierli
 const fnUse=()=>[...new Set([...items,...ovl].filter(isFondo).map(c=>c.media))];
@@ -6968,7 +7016,16 @@ const xpt=(function(){if(!PAG||!snd||!film)return null;const TS=120000,U=s=>1e-6
       const info={n:V.length,fps,ms:Math.round(performance.now()-T0),skip:A&&A.skip,audio:!suono?'nessuno':rapido?'diretto':'registrato',codec:cfg.codec+' '+cfg.hardwareAcceleration,formula:cm,foglio:fm,ways:way.map(m=>[m.name,m._xw,m._xd,m._xe||''])};window.__xInfo=info;console.log('ARNOCUT esportazione',JSON.stringify(info));
       return {blob:mp4(V,A,w,h,fps,total),w,h,nota:fps+' fotogrammi/s esatti'+(s?' · '+s+' file letti con il lettore':'')+(suono&&!rapido?' · audio registrato':'')};}
     finally{vT=null;src.forEach(s=>s.close());try{enc.close();}catch(e){}if(pA&&!A)await Promise.race([pA,sleep(1500)]);}}
-  return {go,rate,get last(){return xr;},packets,mixSeg};})();
+  // un video breve disegnato qui (countdown): draw(g,w,h,t) per ogni fotogramma, pcm = [sinistro,destro] a 48 kHz
+  async function clip(draw,total,w,h,fps,pcm){const cfg=await vCfg(w,h,fps,Math.round(8e6*(w*h)/(1920*1080)));if(!cfg)throw new Error('questo browser non sa creare video');
+    const cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d'),V=[];let err=null;
+    const enc=new VideoEncoder({output:(c,md)=>{const b=new Uint8Array(c.byteLength);c.copyTo(b);const dc=md&&md.decoderConfig;if(dc&&dc.description&&!V.desc){V.desc=buf2(dc.description);V.color=dc.colorSpace;}V.push({b,z:b.length,k:c.type==='key',n:Math.round(c.timestamp*fps/1e6)});},error:e=>{err=e;}});enc.configure(cfg);
+    const N=Math.round(total*fps);try{for(let n=0;n<N;n++){if(err)throw err;draw(x,w,h,n/fps);const f=await frame(cv,x,{timestamp:Math.round(n*1e6/fps),duration:Math.round(1e6/fps)});enc.encode(f,{keyFrame:n%(fps*2)===0});f.close();while(enc.encodeQueueSize>3&&!err)await sleep(1);if(n%15===0)await sleep(0);}
+      await enc.flush();if(err)throw err;}finally{try{enc.close();}catch(e){}cv.width=cv.height=1;}
+    if(!V.desc||V.length<N-2)throw new Error('codificatore video');
+    let A=null,aok=false;try{aok=typeof AudioEncoder!=='undefined'&&(await AudioEncoder.isConfigSupported(AC(48000))).supported;}catch(q){}if(pcm&&!aok)console.log('ARNOCUT countdown senza audio: manca il codificatore AAC');if(pcm&&aok){const sr=48000,e=aacEnc(sr);await e.put(pcm);await e.end();let skip=0;try{const t=aacEnc(sr),z=new Float32Array(24000);tone(z,9600,4800,sr);await t.put([z,z]);await t.end();const o=await onset(sr,2,t.asc,t.fr);if(o!=null)skip=Math.max(0,Math.min(5000,o-9600));}catch(q){}A={sr,ch:2,asc:e.asc,fr:e.fr,skip};}
+    return mp4(V,A,w,h,fps,total);}
+  return {go,rate,get last(){return xr;},packets,mixSeg,clip};})();
 
 $('expBtn').onclick=async()=>{if(exporting){$('stopBtn').onclick();return;}await stopPlay();if(busy||!anyT())return;
   const nr=nativeRender();if(nr)return exportNative(nr);
