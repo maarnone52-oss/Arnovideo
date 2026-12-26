@@ -1902,7 +1902,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.180.1';
+const VERSION='2.181.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -3437,10 +3437,10 @@ function vfDraw(){VF.raf=requestAnimationFrame(vfDraw);const on=vfOn(),po=VF.pop
   {const L=($('jogM')||{}).textContent||'JOG';if(on){vfJogPaint(VF.el.querySelector('.vfJ'));const m=VF.el.querySelector('[data-v=jm]');if(m.textContent!==L)m.textContent=L;}if(po&&VF.pj){vfJogPaint(VF.pj);if(VF.pm.textContent!==L)VF.pm.textContent=L;}}
   const R=$('cv2').getBoundingClientRect();if(!R.width||!R.height)return;const cv=$('cv');
   const vd=(g,v,w,h,al)=>{const vw=v.videoWidth,vh=v.videoHeight;if(!vw||v.readyState<2)return;const k=($('fit').value==='cover'?Math.max:Math.min)(w/vw,h/vh),W=vw*k,H=vh*k;g.globalAlpha=al;g.drawImage(v,(w-W)/2,(h-H)/2,W,H);g.globalAlpha=1;};
-  const put=(c,W,H)=>{const d=Math.min(2,window.devicePixelRatio||1),w=Math.max(2,Math.min(1920,Math.round(W*d))),h=Math.max(2,Math.round(w/vfAr()));if(c.width!==w||c.height!==h){c.width=w;c.height=h;}const g=c.getContext('2d');
+  const put=(c,W,H,dd)=>{const d=dd||Math.min(2,window.devicePixelRatio||1),w=Math.max(2,Math.min(dd?3840:1920,Math.round(W*d))),h=Math.max(2,Math.round(w/vfAr()));if(c.width!==w||c.height!==h){c.width=w;c.height=h;}const g=c.getContext('2d');
     try{vfComp(g,w,h,R,cv);}catch(e){}};
   if(on){const c=$('cvF');put(c,c.clientWidth||640,c.clientHeight);}
-  if(po){const c=VF.pc;put(c,VF.pop.innerWidth,VF.pop.innerHeight);}
+  if(po){const c=VF.pc;put(c,VF.pop.innerWidth,VF.pop.innerHeight,Math.max(1,Math.min(2,VF.pop.devicePixelRatio||1)));window.__vfW=c.width;}else window.__vfW=0;
   const t=$('vfClock');if(t){const v=fmtTC(playT);if(t.textContent!==v)t.textContent=v;}const b=VF.el&&VF.el.querySelector('[data-v=play]');if(b&&b.classList.contains('blink')!==playing)b.classList.toggle('blink',playing);}
 /* Mac: il monitor principale si disegna con lo stesso sistema della finestra staccata (vfComp): in play i lettori video, da fermo il disegno a piena risoluzione,
    sopra gli elementi e i titoli. Così i due monitor sono sempre uguali, anche nella luminosità. */
@@ -5703,7 +5703,8 @@ let pvCapV=960,pvCapT=0;function pvCap(){if(hdOn)return 1920;if(!document.docume
   try{const r=$('mirrorBox').getBoundingClientRect();need=side(r.width,r.height)*d;}catch(e){}
   try{if(typeof vfOn==='function'&&vfOn()){const r=VF.el.getBoundingClientRect();need=Math.max(need,side(r.width,r.height)*d);}}catch(e){}
   try{if(typeof MW!=='undefined'&&MW.code)need=Math.max(need,1280);}catch(e){}
-  pvCapV=Math.max(960,Math.min(1920,Math.ceil(need/160)*160));return pvCapV;}
+  let top=1920;try{if(VF.pop&&!VF.pop.closed){const p=VF.pop,dp=Math.max(1,Math.min(2,p.devicePixelRatio||1));need=Math.max(need,side(p.innerWidth,p.innerHeight)*dp);top=3840;}}catch(e){}   /* video su un altro schermo: l'immagine da ferma si disegna grande quanto quella finestra (fino alla risoluzione del progetto) */
+  pvCapV=Math.max(960,Math.min(top,Math.ceil(need/160)*160));return pvCapV;}
 function pvSize(){const o=outSize(),k=Math.min(1,pvCap()/Math.max(o.w,o.h));return {w:Math.round(o.w*k/2)*2,h:Math.round(o.h*k/2)*2};}
 let cvVer=0;   // cresce a ogni nuovo disegno dell'anteprima: la seconda finestra copia solo quando serve
 /* ---------- motore di riproduzione (anteprima ed esportazione) ---------- */
@@ -8625,7 +8626,7 @@ if(PAG&&ovE)(function(){const root=document.documentElement,on=()=>root.classLis
       const ck=fmtT(playT);if($('ttClk').textContent!==ck)$('ttClk').textContent=ck;
       if(pl!==playing){pl=playing;const q=rk.querySelector('[data-t=play]');q.textContent=playing?'❚❚':'▶︎';q.classList.toggle('red',playing);q.classList.toggle('play',!playing);}}
     // Timeline
-    const on=titles.length&&!exporting&&!cutWin.open,w=on?Math.round(ov.clientWidth*Math.min(3,window.devicePixelRatio||1)):0,h=on?Math.round(ov.clientHeight*Math.min(3,window.devicePixelRatio||1)):0;
+    const tk=Math.min(3840/Math.max(1,ov.clientWidth),Math.max(Math.min(3,window.devicePixelRatio||1),(window.__vfW||0)/Math.max(1,ov.clientWidth))),on=titles.length&&!exporting&&!cutWin.open,w=on?Math.round(ov.clientWidth*tk):0,h=on?Math.round(ov.clientHeight*tk):0;   // con il video su un altro schermo i titoli si disegnano grandi quanto quella finestra
     // un titolo alla volta: si disegna una volta sola (già un attimo prima) e la dissolvenza la fa lo schermo, senza pesare sul video
     const act=on?titles.filter(x=>titAlpha(x,playT)>0):[],one=act.length<2?act[0]||(playing&&on?titles.find(x=>x.t>playT&&x.t-playT<1.5):null):null,op=act.length>1?1:act.length?titAlpha(act[0],playT):0;
     const n=on?[titRev,w,h,act.some(x=>x.mv)?playT.toFixed(3):'',act.length>1?titles.map(x=>titAlpha(x,playT).toFixed(2)).join():one?'#'+titles.indexOf(one):one===null||!one?'-':''].join('|'):'';
